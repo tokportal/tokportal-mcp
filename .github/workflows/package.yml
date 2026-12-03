@@ -1,0 +1,45 @@
+name: Build signed npm archive
+
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.13.0'
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck && npm run build
+      - name: Pack and attest the release using npm's Sigstore provenance
+        run: |
+          mkdir -p release
+          npm pack --json --pack-destination release > "$RUNNER_TEMP/pack.json"
+          node --input-type=commonjs <<'JS'
+          const {execFileSync} = require('node:child_process');
+          const {readFileSync, writeFileSync} = require('node:fs');
+          const {createHash} = require('node:crypto');
+          const {join} = require('node:path');
+          const npmRoot = execFileSync('npm', ['root', '-g'], {encoding:'utf8'}).trim();
+          const {generateProvenance} = require(join(npmRoot, 'npm/node_modules/libnpmpublish/lib/provenance.js'));
+          const [pack] = JSON.parse(readFileSync(join(process.env.RUNNER_TEMP, 'pack.json')));
+          const digest = createHash('sha512').update(readFileSync(join('release', pack.filename))).digest('hex');
+          const subject = {name: 'pkg:npm/' + pack.name + '@' + pack.version, digest: {sha512: digest}};
+          generateProvenance([subject], {}).then(bundle => {
+            writeFileSync('release/npm-provenance.json', JSON.stringify(bundle));
+          }).catch(error => { console.error(error.message); process.exitCode = 1; });
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-npm-archive
+          path: release/
+          if-no-files-found: error
