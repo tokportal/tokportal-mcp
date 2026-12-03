@@ -2,6 +2,7 @@
 
 [![npm](https://img.shields.io/npm/v/tokportal-mcp.svg)](https://www.npmjs.com/package/tokportal-mcp)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![AllMCPs Verified](https://allmcps.com/api/badge/tokportal)](https://allmcps.com/mcp/tokportal?verify=b106a75e-01e0-4e27-9fa7-f6adee6fca3a)
 
 TokPortal is the managed social infrastructure API: real TikTok and Instagram brand accounts created, warmed and operated by human account managers in 16+ countries, exposed as a REST API and an MCP server. Run geo-sharding across markets without connecting every social account through OAuth. YouTube bundle creation is not available through this API.
 
