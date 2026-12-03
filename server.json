@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.tokportal/mcp",
   "title": "TokPortal",
-  "description": "Managed TikTok/Instagram accounts, analytics, Inbox replies, Business setup and API tools.",
-  "version": "1.20.1",
+  "description": "Schedule posts and track results on TikTok and Instagram accounts operated by human managers.",
+  "version": "1.22.0",
   "websiteUrl": "https://developers.tokportal.com/mcp",
   "repository": {
     "url": "https://github.com/tokportal/tokportal-mcp",
@@ -20,7 +20,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "tokportal-mcp",
-      "version": "1.20.1",
+      "version": "1.22.0",
       "transport": {
         "type": "stdio"
       },
@@ -32,6 +32,15 @@
           "isSecret": true,
           "format": "string"
         }
+      ]
+    }
+  ],
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/tokportal/tokportal-mcp/main/assets/logo-400.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "400x400"
       ]
     }
   ]

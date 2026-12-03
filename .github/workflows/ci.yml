@@ -16,6 +16,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
+      - name: Check directory manifest against the package
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import { readFileSync } from "node:fs";
+          const read = path => JSON.parse(readFileSync(path, "utf8"));
+          const pkg = read("package.json");
+          const manifest = read("server.json");
+          const npm = manifest.packages.find(entry => entry.registryType === "npm");
+          assert.equal(manifest.name, pkg.mcpName);
+          assert.equal(manifest.version, pkg.version);
+          assert.equal(npm.identifier, pkg.name);
+          assert.equal(npm.version, pkg.version);
+          JS
       - run: npm install
       - run: npm run build
       - name: Smoke test (tools/list over stdio)
