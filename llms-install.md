@@ -17,14 +17,14 @@ Add this to the MCP settings file of the client (for Cline: `cline_mcp_settings.
   "mcpServers": {
     "tokportal": {
       "command": "npx",
-      "args": ["-y", "tokportal-mcp@1.15.1"],
+      "args": ["-y", "tokportal-mcp@latest"],
       "env": { "TOKPORTAL_API_KEY": "sk_your_key_here" }
     }
   }
 }
 ```
 
-Restart the server after updating an existing configuration. For a global installation, run `npm install --global tokportal-mcp@1.15.1`, then restart the server. Verify that the running local version is 1.15.1 or later before using its write tools.
+Restart the server after updating an existing configuration. For a global installation, run `npm install --global tokportal-mcp@latest`, then restart the server. Verify that the running local version is 1.15.1 or later before using its write tools.
 
 ## Option B: remote server (OAuth, no key pasting)
 
