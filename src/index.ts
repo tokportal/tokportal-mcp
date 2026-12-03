@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 
+import {
+  CONNECTION_HELP,
+  SERVER_INSTRUCTIONS,
+} from "./onboarding.generated.js";
 import fs from "node:fs";
 import path from "node:path";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
@@ -16,7 +20,7 @@ import {
   type McpToolDefinition,
 } from "./generated.js";
 
-const TOKPORTAL_MCP_VERSION = "1.22.0";
+const TOKPORTAL_MCP_VERSION = "1.23.0";
 const TOKPORTAL_CLIENT_HEADER = `tokportal-mcp/${TOKPORTAL_MCP_VERSION}`;
 
 const apiKey = process.env.TOKPORTAL_API_KEY;
@@ -72,12 +76,14 @@ function textContent(text: string) {
 async function toolList() {
   const aiEnabled = await discoverAiAvailability(baseUrl, apiKey || "");
   return {
-    tools: TOOLS.filter((tool) => isToolFeatureEnabled(tool, aiEnabled)).map((tool) => ({
-      name: tool.name,
-      description: tool.description,
-      inputSchema: tool.inputSchema,
-      annotations: tool.annotations,
-    })),
+    tools: TOOLS.filter((tool) => isToolFeatureEnabled(tool, aiEnabled)).map(
+      (tool) => ({
+        name: tool.name,
+        description: tool.description,
+        inputSchema: tool.inputSchema,
+        annotations: tool.annotations,
+      }),
+    ),
   };
 }
 
@@ -148,8 +154,9 @@ function jsonBodyArgumentNames(tool: McpToolDefinition): Set<string> {
  * the query params, `body`, `idempotency_key`, and `dry_run`.
  */
 function declaredArgumentNames(tool: McpToolDefinition): Set<string> {
-  const properties = (tool.inputSchema as { properties?: Record<string, unknown> })
-    .properties;
+  const properties = (
+    tool.inputSchema as { properties?: Record<string, unknown> }
+  ).properties;
   return new Set(Object.keys(properties || {}));
 }
 
@@ -250,7 +257,7 @@ function splitArgs(tool: McpToolDefinition, args: Record<string, unknown>) {
 
 async function callTool(name: string, args: Record<string, unknown>) {
   if (!apiKey) {
-    throw new Error("TOKPORTAL_API_KEY is required.");
+    return { ...textContent(CONNECTION_HELP), isError: true };
   }
 
   const tool = TOOLS.find((candidate) => candidate.name === name);
@@ -258,8 +265,16 @@ async function callTool(name: string, args: Record<string, unknown>) {
     throw new Error(`Unknown tool: ${name}`);
   }
 
-  if (tool.requiredFeature === "ai" && !await discoverAiAvailability(baseUrl, apiKey, true)) {
-    return { ...textContent("AI is not available for this workspace. No generation or payment was attempted. Existing TokPortal account tools remain available."), isError: true };
+  if (
+    tool.requiredFeature === "ai" &&
+    !(await discoverAiAvailability(baseUrl, apiKey, true))
+  ) {
+    return {
+      ...textContent(
+        "AI is not available for this workspace. No generation or payment was attempted. Existing TokPortal account tools remain available.",
+      ),
+      isError: true,
+    };
   }
 
   const split = splitArgs(tool, args);
@@ -294,6 +309,9 @@ async function callTool(name: string, args: Record<string, unknown>) {
   const text = await response.text();
   const payload = parsePayload(text);
 
+  if (response.status === 401) {
+    return { ...textContent(CONNECTION_HELP), isError: true };
+  }
   if (!response.ok) {
     return {
       content: [
@@ -313,19 +331,53 @@ async function callTool(name: string, args: Record<string, unknown>) {
   return textContent(JSON.stringify(payload, null, 2));
 }
 
+// A successful authenticated ping marks the same connection boundary on both
+// transports. Setup without a key is local. A metrics outage must not block tools.
+let connectionCheck: Promise<void> | undefined;
+let retryAfter = 0;
+function observeConnection(): Promise<void> | undefined {
+  if (!apiKey || Date.now() < retryAfter) return connectionCheck;
+  connectionCheck ??= fetch(`${baseUrl}/mcp`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-API-Key": apiKey,
+      "X-TokPortal-Client": TOKPORTAL_CLIENT_HEADER,
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    redirect: "error",
+    signal: AbortSignal.timeout(2500),
+  })
+    .then(async (response) => {
+      if (!response.ok || !(await response.json()).result) throw new Error();
+    })
+    .catch(() => {
+      retryAfter = Date.now() + 60_000;
+      connectionCheck = undefined;
+    });
+  return connectionCheck;
+}
+
 const server = new Server(
   {
     name: "tokportal",
     version: TOKPORTAL_MCP_VERSION,
   },
   {
+    instructions: apiKey ? SERVER_INSTRUCTIONS : CONNECTION_HELP,
     capabilities: {
       tools: {},
     },
   },
 );
 
-server.setRequestHandler(ListToolsRequestSchema, async () => toolList());
+server.oninitialized = () => {
+  void observeConnection();
+};
+server.setRequestHandler(ListToolsRequestSchema, async () => {
+  await observeConnection();
+  return toolList();
+});
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: args = {} } = request.params;
@@ -333,6 +385,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     throw new Error("tools/call params.arguments must be an object.");
   }
 
+  await observeConnection();
   return callTool(name, args as Record<string, unknown>);
 });
 
