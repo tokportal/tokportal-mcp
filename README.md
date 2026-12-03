@@ -22,6 +22,10 @@ Two ways to use it:
 
 Requires Node.js 20 or newer. The local server runs on it directly. Get an API key at https://app.tokportal.com/developer/api-keys?utm_source=npm&utm_medium=readme&utm_campaign=tokportal-mcp (format `sk_` + 64 hex chars).
 
+[Add TokPortal to Kiro](https://kiro.dev/launch/mcp/add?name=TokPortal&config=%7B%22url%22%3A%22https%3A%2F%2Fapp.tokportal.com%2Fapi%2Fext%2Fmcp%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D) using the hosted connector. Sign in with your TokPortal account when prompted.
+
+[Privacy policy](https://www.tokportal.com/privacy-policy) · [Contact support](mailto:support@tokportal.com)
+
 ## 30-second quickstart
 
 ```bash
