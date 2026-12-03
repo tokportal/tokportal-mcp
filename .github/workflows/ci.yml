@@ -49,3 +49,24 @@ jobs:
           await client.close();
           JS
           node smoke.mjs
+      - name: Verify the first-run experience without a key
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+          import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+          const client = new Client({ name: "first-run", version: "1" });
+          try {
+            await client.connect(new StdioClientTransport({ command: process.execPath, args: ["dist/index.js"], env: { TOKPORTAL_API_KEY: "" } }));
+            const guide = client.getInstructions();
+            assert.match(guide, /OAuth/);
+            assert.match(guide, /free quote/);
+            const { tools } = await client.listTools();
+            assert.ok(tools.some(t => t.name === "tokportal_create_bundle"));
+            const result = await client.callTool({ name: "tokportal_get_credit_costs", arguments: {} });
+            assert.equal(result.isError, true);
+            assert.equal(result.content[0].text, guide);
+          } finally {
+            await client.close();
+          }
+          JS
