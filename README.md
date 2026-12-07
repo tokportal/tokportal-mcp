@@ -34,15 +34,17 @@ Ask your assistant for a quote for one TikTok or Instagram account in your chose
 ## 30-second quickstart
 
 ```bash
-npm install -g tokportal-mcp@1.23.0
+npm install -g tokportal-mcp@1.24.0
 TOKPORTAL_API_KEY=sk_your_key_here tokportal-mcp
 ```
 
 The server speaks MCP over stdio. Point any MCP client at it and ask, for example:
 
-> "Read the available countries, credit prices and my balance. Preview a TikTok account-only bundle in the USA with dry_run: true. Show me the immediate and recurring costs, and wait for my GO before any live purchase."
+> "Use tokportal_quote_account to quote one TikTok account in the USA with my current workspace pricing. Show me the immediate and recurring costs, and wait for my GO before any live purchase."
 
-The preview calls `tokportal_create_bundle` with `{ "dry_run": true, "body": { "bundle_type": "account_only", "platform": "tiktok", "country": "USA" } }`. It validates the request and returns `credits_would_charge` with `credits_charged: 0`, without creating work. Creation in live mode is charged immediately. Preview IDs are synthetic and must never be reused in live requests. After GO, create the real resources and use their live IDs. See the [sandbox contract](https://developers.tokportal.com/sandbox/).
+The first-account quote uses read access and returns the upfront and recurring credit costs with zero credits charged. To preview a custom order with write access, pass `dry_run: true` to `tokportal_create_bundle`. Ask for confirmation before placing any order. See the [sandbox contract](https://developers.tokportal.com/sandbox/).
+
+In clients with an MCP prompt menu, select `first_account_quote` to start the same preview. A local server started without a key exposes `tokportal_connection_help` with sign-in instructions.
 
 Programmatic smoke test with the MCP SDK:
 
@@ -209,7 +211,7 @@ The server exposes TokPortal API actions as MCP tools over stdio. It is generate
 - Multipart upload tools are generated from OpenAPI too. Binary fields are exposed as local path inputs such as `file_path`, with the remaining form fields exposed by their schema names.
 - Mutations accept an optional `idempotency_key` (sent as `Idempotency-Key`) except for secret-bearing operations (credential reveal, verification codes, webhook creation, signed upload URLs, report creation) which are never replayed.
 
-The MCP server sends `X-TokPortal-Client: tokportal-mcp/1.23.0` on API requests for observability and support diagnostics.
+The MCP server sends `X-TokPortal-Client: tokportal-mcp/1.24.0` on API requests for observability and support diagnostics.
 
 Failed tool calls return an error result with a `diagnostics` object containing `request_id`, `retry_after_seconds`, and `rate_limit` when those headers are available.
 

@@ -40,7 +40,7 @@ Then use `/mcp` to authenticate. [Remote setup instructions](https://developers.
 
 ## Verify
 
-Call `tokportal_get_current_user`, `tokportal_get_credit_balance`, `tokportal_list_platforms` and `tokportal_list_countries`. These tools are read-only. Use the returned platform and country codes when assembling a request.
+Select the prompt `first_account_quote` or use `tokportal_quote_account` with the platform and country to see upfront and recurring costs. Read access is sufficient. To inspect the connection separately, call `tokportal_get_current_user`, `tokportal_get_credit_balance`, `tokportal_list_platforms` and `tokportal_list_countries`. These tools are read-only. Use the returned platform and country codes when assembling a request.
 
 ## Preview a workflow before spending credits
 

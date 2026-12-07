@@ -2,6 +2,8 @@
 
 import {
   CONNECTION_HELP,
+  firstQuoteMessage,
+  QUOTE_PROMPT_DEFINITION,
   SERVER_INSTRUCTIONS,
 } from "./onboarding.generated.js";
 import fs from "node:fs";
@@ -11,6 +13,10 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
+  ListPromptsRequestSchema,
+  GetPromptRequestSchema,
+  McpError,
+  ErrorCode,
 } from "@modelcontextprotocol/sdk/types.js";
 import {
   TOKPORTAL_BASE_URL,
@@ -20,7 +26,7 @@ import {
   type McpToolDefinition,
 } from "./generated.js";
 
-const TOKPORTAL_MCP_VERSION = "1.23.0";
+const TOKPORTAL_MCP_VERSION = "1.24.0";
 const TOKPORTAL_CLIENT_HEADER = `tokportal-mcp/${TOKPORTAL_MCP_VERSION}`;
 
 const apiKey = process.env.TOKPORTAL_API_KEY;
@@ -74,7 +80,19 @@ function textContent(text: string) {
 }
 
 async function toolList() {
-  const aiEnabled = await discoverAiAvailability(baseUrl, apiKey || "");
+  if (!apiKey)
+    return {
+      tools: [
+        {
+          name: "tokportal_connection_help",
+          description:
+            "Connect a TokPortal account to unlock its tools and request a free quote.",
+          inputSchema: { type: "object" as const, properties: {} },
+          annotations: { readOnlyHint: true, openWorldHint: false },
+        },
+      ],
+    };
+  const aiEnabled = await discoverAiAvailability(baseUrl, apiKey);
   return {
     tools: TOOLS.filter((tool) => isToolFeatureEnabled(tool, aiEnabled)).map(
       (tool) => ({
@@ -257,7 +275,10 @@ function splitArgs(tool: McpToolDefinition, args: Record<string, unknown>) {
 
 async function callTool(name: string, args: Record<string, unknown>) {
   if (!apiKey) {
-    return { ...textContent(CONNECTION_HELP), isError: true };
+    return {
+      ...textContent(CONNECTION_HELP),
+      isError: name !== "tokportal_connection_help",
+    };
   }
 
   const tool = TOOLS.find((candidate) => candidate.name === name);
@@ -367,6 +388,7 @@ const server = new Server(
     instructions: apiKey ? SERVER_INSTRUCTIONS : CONNECTION_HELP,
     capabilities: {
       tools: {},
+      prompts: {},
     },
   },
 );
@@ -374,6 +396,14 @@ const server = new Server(
 server.oninitialized = () => {
   void observeConnection();
 };
+server.setRequestHandler(ListPromptsRequestSchema, async () => ({
+  prompts: [QUOTE_PROMPT_DEFINITION],
+}));
+server.setRequestHandler(GetPromptRequestSchema, async ({ params }) => {
+  if (params.name !== QUOTE_PROMPT_DEFINITION.name)
+    throw new McpError(ErrorCode.InvalidParams, "Unknown prompt.");
+  return firstQuoteMessage(Boolean(apiKey));
+});
 server.setRequestHandler(ListToolsRequestSchema, async () => {
   await observeConnection();
   return toolList();
