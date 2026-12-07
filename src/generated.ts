@@ -867,7 +867,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_update_current_user_settings",
     "operationId": "updateCurrentUserSettings",
-    "description": "Update safe workspace settings. Updates client-owned workspace profile fields used by Operator context. Does not expose auth, role, credit, staff, or manager settings.",
+    "description": "Edit the workspace profile. Replace the company name, website, niche or organic strategy in your workspace profile. Send null to clear a field. Omitted fields keep their current values.",
     "method": "PATCH",
     "path": "/me",
     "requestContentType": "application/json",
@@ -926,9 +926,9 @@ export const TOOLS: McpToolDefinition[] = [
       "additionalProperties": false
     },
     "annotations": {
-      "title": "Update safe workspace settings",
+      "title": "Edit the workspace profile",
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": false,
       "openWorldHint": false
     }
