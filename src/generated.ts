@@ -1841,7 +1841,7 @@ export const TOOLS: McpToolDefinition[] = [
     "annotations": {
       "title": "Update bundle settings",
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": false,
       "openWorldHint": false
     }
