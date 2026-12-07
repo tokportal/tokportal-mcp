@@ -3416,7 +3416,7 @@ export const TOOLS: McpToolDefinition[] = [
     "annotations": {
       "title": "Fix a broken video download",
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": false,
       "openWorldHint": false
     }
@@ -4166,7 +4166,7 @@ export const TOOLS: McpToolDefinition[] = [
     "annotations": {
       "title": "Update account commenting profile",
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": false,
       "openWorldHint": false
     }
