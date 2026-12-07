@@ -1,6 +1,6 @@
 export const REMOTE_MCP_URL = "https://app.tokportal.com/api/ext/mcp";
 export const FIRST_QUOTE_PROMPT =
-  "Give me a free quote for one managed account. Ask me which country and whether I want TikTok or Instagram if I haven't said. Check availability and use tokportal_create_bundle with dry_run:true to show the upfront and recurring costs. Stop after the quote. Do not place an order.";
+  "Give me a free quote for one managed account. Ask me which country and whether I want TikTok or Instagram if I haven't said. Use tokportal_quote_account to show the upfront and recurring costs. Stop after the quote. Do not place an order.";
 export const CONNECT_AND_QUOTE_PROMPT = `Help me connect TokPortal to this AI app. If it is already connected, use that connection. Otherwise use the custom remote server at ${REMOTE_MCP_URL} and the setup guide at https://developers.tokportal.com/mcp/. Once connected: ${FIRST_QUOTE_PROMPT}`;
 
 export const QUOTE_PROMPT_DEFINITION = {
@@ -30,7 +30,7 @@ export function firstQuoteMessage(connected: boolean) {
  */
 export const SERVER_INSTRUCTIONS = [
   // First 512 chars: what TokPortal does and how to order. Hosts truncate here.
-  "For a first quote, ask which platform and country the user wants. Check availability and live credit prices, then preview one account with tokportal_create_bundle and dry_run:true. Show the upfront total and any recurring cost in plain language. Wait for explicit approval before a paid action.",
+  "For a first quote, ask which platform and country the user wants. Use tokportal_quote_account for a free workspace-specific preview, including on read-only connections. Show the upfront total and any recurring cost in plain language. Wait for explicit approval before a paid action.",
 
   "TokPortal is a managed service: its human account managers create TikTok and Instagram accounts for the user, warm them up in the user's niche and post the user's videos and carousels on schedule. New account: tokportal_create_bundle (several: tokportal_create_bundles_bulk); TokPortal's team does the work, nobody signs up through you. Credits are paid at creation, no refund: show the price first (dry_run:true is free) and get a yes. Live prices: tokportal_get_credit_costs. YouTube is not available.",
 

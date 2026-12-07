@@ -2,7 +2,6 @@
 
 [![npm](https://img.shields.io/npm/v/tokportal-mcp.svg)](https://www.npmjs.com/package/tokportal-mcp)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-[![AllMCPs Verified](https://allmcps.com/api/badge/tokportal)](https://allmcps.com/mcp/tokportal?verify=b106a75e-01e0-4e27-9fa7-f6adee6fca3a)
 
 TokPortal is the managed social infrastructure API: real TikTok and Instagram brand accounts created, warmed and operated by human account managers in 16+ countries, exposed as a REST API and an MCP server. Run geo-sharding across markets without connecting every social account through OAuth. YouTube bundle creation is not available through this API.
 
@@ -16,16 +15,12 @@ Docs https://developers.tokportal.com · API base https://app.tokportal.com/api/
 
 Two ways to use it:
 
-| Mode | Transport | When to use |
-| --- | --- | --- |
-| **Local** (`npx tokportal-mcp`) | stdio | Desktop clients, local agents, file uploads from disk |
-| **Remote** (`https://app.tokportal.com/api/ext/mcp`) | Streamable HTTP | Hosted agents, no install; same tool catalogue |
+| Mode                                                 | Transport       | When to use                                           |
+| ---------------------------------------------------- | --------------- | ----------------------------------------------------- |
+| **Local** (`npx tokportal-mcp`)                      | stdio           | Desktop clients, local agents, file uploads from disk |
+| **Remote** (`https://app.tokportal.com/api/ext/mcp`) | Streamable HTTP | Hosted agents, no install; same tool catalogue        |
 
 Requires Node.js 20 or newer. The local server runs on it directly. Get an API key at https://app.tokportal.com/developer/api-keys?utm_source=npm&utm_medium=readme&utm_campaign=tokportal-mcp (format `sk_` + 64 hex chars).
-
-[Add TokPortal to Kiro](https://kiro.dev/launch/mcp/add?name=TokPortal&config=%7B%22url%22%3A%22https%3A%2F%2Fapp.tokportal.com%2Fapi%2Fext%2Fmcp%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D) using the hosted connector. Sign in with your TokPortal account when prompted.
-
-[Privacy policy](https://www.tokportal.com/privacy-policy) · [Contact support](mailto:support@tokportal.com)
 
 ## Get your first quote
 
@@ -40,7 +35,7 @@ TOKPORTAL_API_KEY=sk_your_key_here tokportal-mcp
 
 The server speaks MCP over stdio. Point any MCP client at it and ask, for example:
 
-> "Read the available countries, credit prices and my balance. Preview a TikTok account-only bundle in the USA with dry_run: true. Show me the immediate and recurring costs, and wait for my GO before any live purchase."
+> "Use tokportal_quote_account to quote one TikTok account in the USA with my current workspace pricing. Show me the immediate and recurring costs, and wait for my GO before any live purchase."
 
 The preview calls `tokportal_create_bundle` with `{ "dry_run": true, "body": { "bundle_type": "account_only", "platform": "tiktok", "country": "USA" } }`. It validates the request and returns `credits_would_charge` with `credits_charged: 0`, without creating work. Creation in live mode is charged immediately. Preview IDs are synthetic and must never be reused in live requests. After GO, create the real resources and use their live IDs. See the [sandbox contract](https://developers.tokportal.com/sandbox/).
 
@@ -62,14 +57,16 @@ await client.connect(
 );
 
 const { tools } = await client.listTools(); // Core tools, plus 7 when AI is enabled
-const me = await client.callTool({ name: "tokportal_get_current_user", arguments: {} });
+const me = await client.callTool({
+  name: "tokportal_get_current_user",
+  arguments: {},
+});
 console.log(tools.length, me.content[0].text);
 ```
 
 ## AI generation (staged availability)
 
 AI discovery calls authenticated `GET /ai/status`. If unavailable, only the existing catalogue is shown; no provider fallback or automatic payment is attempted. Local AI support requires `1.16.0` or newer and server-side availability. Installing this package does not enable generation, grant spending permissions or activate billing. Version `1.15.1` retains the existing account-management tools without AI discovery. Remote availability is controlled server-side.
-
 
 Generation requires `body: { quote_id, max_cost_usd }` and `idempotency_key`. Reuse the same key after an uncertain response. Quotes expire within 15 minutes; use the returned expiry. The AI dollar wallet is independent of account-management credits. AI tools do not accept the legacy `dry_run` contract; use the quote operation, which does not start paid provider work. Cancellation is best effort, not a refund guarantee. Creation does not publish: review the returned assets, then use existing TokPortal scheduling tools.
 
@@ -196,10 +193,10 @@ or `Authorization: Bearer sk_...`. Example for clients using the `url` form:
 
 ## Environment variables
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `TOKPORTAL_API_KEY` | yes | API key (`sk_` + 64 hex). Only a SHA-256 hash is stored server-side. |
-| `TOKPORTAL_BASE_URL` | no | Defaults to `https://app.tokportal.com/api/ext`. |
+| Variable             | Required | Description                                                          |
+| -------------------- | -------- | -------------------------------------------------------------------- |
+| `TOKPORTAL_API_KEY`  | yes      | API key (`sk_` + 64 hex). Only a SHA-256 hash is stored server-side. |
+| `TOKPORTAL_BASE_URL` | no       | Defaults to `https://app.tokportal.com/api/ext`.                     |
 
 ## How the tools work
 

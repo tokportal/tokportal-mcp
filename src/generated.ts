@@ -83,6 +83,46 @@ export async function discoverAiAvailability(baseUrl: string, apiKey: string, fr
 // prettier-ignore
 export const TOOLS: McpToolDefinition[] = [
   {
+    "name": "tokportal_quote_account",
+    "operationId": "quoteAccount",
+    "description": "Get a free quote for one managed account. Returns the signed-in workspace's upfront and recurring Coverage costs for one managed TikTok or Instagram account in an available country. Read access is sufficient. No credits, order, reservation or checkout are required. The first Coverage period is included when the delivered account enters review.",
+    "method": "GET",
+    "path": "/bundles/account-quote",
+    "requestContentType": null,
+    "multipartFields": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "platform": {
+          "type": "string",
+          "enum": [
+            "tiktok",
+            "instagram"
+          ],
+          "description": "query parameter platform"
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 5,
+          "description": "Country code from listCountries."
+        }
+      },
+      "required": [
+        "platform",
+        "country"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Get a free quote for one managed account",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "tokportal_list_countries",
     "operationId": "listCountries",
     "description": "List the countries accounts can be created in. Lists the valid `country` values for bundle creation. Most are ISO-3166-1 alpha-2 (FR, DE, BR), but TokPortal's own codes are the authority and two of them are not alpha-2: the United States is `USA` and the United Kingdom is `UK`. Their ISO aliases `US` and `GB` are accepted and resolved to those two, so send a code from this list verbatim and never assume alpha-2. Call before createBundle or createBundlesBulk: `country` is validated against this list, and a full country name such as \"United States\" is rejected. `videos_only_countries` applies only to video orders on an existing account and is never valid for /bundles/bulk.",
@@ -106,7 +146,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_get_credit_costs",
     "operationId": "getCreditCosts",
-    "description": "See current prices (in credits). Authoritative live credit prices and workspace cohort. Call it immediately before any purchase and never hard-code or recall a price. Not every key is orderable: `youtube_account_creation` is listed for reference only (YouTube bundles are rejected with YOUTUBE_DELAYED), and `niche_warming` and `deep_warming` are legacy prices published for backward compatibility only — they are not products a caller may choose, and `advanced_warming` (Advanced Niche Warming, priced per niche target) is the only warming TokPortal sells. `managed_account_subscription` (TokPortal Coverage) recurs every 30 days per account after the included first period, so a multi-account quote must include it as a monthly cost. There is no dry-run endpoint: assemble the total from this table (account setup + video slots + Advanced Niche Warming targets + edit slots + paid video options), apply the returned cohort and contract_bundle_allowance, and confirm it with the user before creating anything.",
+    "description": "See current prices (in credits). Authoritative live credit prices and workspace cohort. Call it immediately before any purchase and never hard-code or recall a price. Not every key is orderable: `youtube_account_creation` is listed for reference only (YouTube bundles are rejected with YOUTUBE_DELAYED), and `niche_warming` and `deep_warming` are legacy prices published for backward compatibility only — they are not products a caller may choose, and `advanced_warming` (Advanced Niche Warming, priced per niche target) is the only warming TokPortal sells. `managed_account_subscription` (TokPortal Coverage) recurs every 30 days per account after the included first period, so a multi-account quote must include it as a monthly cost. Use quoteAccount for one managed account. For a custom estimate, assemble the total from this table (account setup + video slots + Advanced Niche Warming targets + edit slots + paid video options), apply the returned cohort and contract_bundle_allowance, and confirm it with the user before creating anything.",
     "method": "GET",
     "path": "/credit-costs",
     "requestContentType": null,

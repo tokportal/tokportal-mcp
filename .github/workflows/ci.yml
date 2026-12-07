@@ -42,7 +42,7 @@ jobs:
           const client = new Client({ name: "ci", version: "0.0.0" });
           await client.connect(new StdioClientTransport({ command: process.execPath, args: ["dist/index.js"], env: process.env }));
           const { tools } = await client.listTools();
-          if (tools[2]?.name !== "tokportal_create_bundle") throw new Error("Missing quote tool at the start of discovery");
+          if (tools[0]?.name !== "tokportal_quote_account" || !tools[0]?.annotations?.readOnlyHint) throw new Error("Missing quote tool at the start of discovery");
           if (tools.length < 50) throw new Error(`unexpected tool count ${tools.length}`);
           const ro = tools.find((t) => t.name === "tokportal_get_current_user");
           if (!ro?.annotations?.readOnlyHint) throw new Error("missing readOnlyHint annotation");
