@@ -389,7 +389,7 @@ export const TOOLS: McpToolDefinition[] = [
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
@@ -514,7 +514,7 @@ export const TOOLS: McpToolDefinition[] = [
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": true,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
@@ -669,7 +669,7 @@ export const TOOLS: McpToolDefinition[] = [
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
@@ -707,7 +707,7 @@ export const TOOLS: McpToolDefinition[] = [
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
@@ -1545,53 +1545,6 @@ export const TOOLS: McpToolDefinition[] = [
               "type": "string",
               "maxLength": 200,
               "description": "Optional client correlation reference and duplicate-detection aid for new-account bundles. Reusing it can return DUPLICATE_ACCOUNT_BUNDLE. It does not provide request retry or response replay; use Idempotency-Key for that."
-            },
-            "partner_client": {
-              "type": "object",
-              "required": [
-                "client_ref"
-              ],
-              "properties": {
-                "client_ref": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 200,
-                  "description": "The partner's own stable identifier for its end client."
-                },
-                "client_email": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "format": "email",
-                  "maxLength": 320
-                },
-                "client_name": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "maxLength": 200
-                },
-                "order_ref": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "maxLength": 200,
-                  "description": "The partner's order identifier (may be shared by several bundles)."
-                },
-                "account_ref": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "maxLength": 200,
-                  "description": "The partner's identifier for the account this bundle produces."
-                }
-              },
-              "additionalProperties": false,
-              "description": "Partner platforms only (resellers registered with TokPortal). Records which of the partner's own clients this order is for; returned as partner_client on getBundle and listBundles. Ignored, and reported in meta.ignored_fields, for every other API key."
             }
           },
           "dependentRequired": {
@@ -1750,53 +1703,6 @@ export const TOOLS: McpToolDefinition[] = [
               "type": "string",
               "maxLength": 200,
               "description": "Optional batch-level client reference copied to every bundle created by this call. It is not unique per resulting bundle and is not an idempotency key. Use the returned bundle IDs for per-bundle identity and Idempotency-Key for retry/replay."
-            },
-            "partner_client": {
-              "type": "object",
-              "required": [
-                "client_ref"
-              ],
-              "properties": {
-                "client_ref": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 200,
-                  "description": "The partner's own stable identifier for its end client."
-                },
-                "client_email": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "format": "email",
-                  "maxLength": 320
-                },
-                "client_name": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "maxLength": 200
-                },
-                "order_ref": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "maxLength": 200,
-                  "description": "The partner's order identifier (may be shared by several bundles)."
-                },
-                "account_ref": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "maxLength": 200,
-                  "description": "The partner's identifier for the account this bundle produces."
-                }
-              },
-              "additionalProperties": false,
-              "description": "Partner platforms only (resellers registered with TokPortal). Records which of the partner's own clients this order is for; returned as partner_client on getBundle and listBundles. Ignored, and reported in meta.ignored_fields, for every other API key. Recorded identically on every bundle of the batch."
             }
           },
           "dependentRequired": {
@@ -1849,7 +1755,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_get_bundle",
     "operationId": "getBundle",
-    "description": "Get one account order (bundle) in detail. Full state of one bundle: status, account configuration, video slot counts, warming purchase, cancellation and remake history, and `next_action`. A remade bundle keeps the same id while its `saved_account_id` changes. Includes all video slots, including bundles with more than 1,000 slots. For unused capacity, count `videos` with status `pending`; `videos_configured_count` includes slots that have since been published or finalized. Counters have the same meaning as listBundles. Each video carries `api_post` (direct API posting state, null when the video is not API-posted); partner platforms also get `partner_client`. The additive `api_connection` block reports required, state, next_action, connected_at and last_checked_at for the current saved account. Use api_connection.state=connected before treating an API-required account as ready. Its next_action is separate from the bundle setup next_action.",
+    "description": "Get one account order (bundle) in detail. Full state of one bundle: status, account configuration, video slot counts, warming purchase, cancellation and remake history, and `next_action`. A remade bundle keeps the same id while its `saved_account_id` changes. Includes all video slots, including bundles with more than 1,000 slots. For unused capacity, count `videos` with status `pending`; `videos_configured_count` includes slots that have since been published or finalized. Counters have the same meaning as listBundles. Each video carries `api_post` (direct API posting state, null when the video is not API-posted). The additive `api_connection` block reports required, state, next_action, connected_at and last_checked_at for the current saved account. Use api_connection.state=connected before treating an API-required account as ready. Its next_action is separate from the bundle setup next_action.",
     "method": "GET",
     "path": "/bundles/{id}",
     "requestContentType": null,
@@ -3231,7 +3137,7 @@ export const TOOLS: McpToolDefinition[] = [
     "annotations": {
       "title": "Reset one video slot",
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": false,
       "openWorldHint": false
     }
@@ -3706,7 +3612,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_get_account_connection",
     "operationId": "getAccountConnection",
-    "description": "Check the API connection of an account. Returns the current API connection state, checked_at, recovery action and separate feature eligibility. Partner platforms (resellers that publish through the connection themselves) also receive provider and provider_account_id, the provider's id of the verified connection, null while not connected. Ownership and current expected identity are checked. A fresh server check may be reused for up to 60 seconds and is invalidated by a newer disconnection event. An unavailable provider returns state checking, never a false disconnection. Messaging configuration eligible is not proof of an open reply window or successful send. This read does not create tasks or charge credits. This tool works on an account TokPortal already manages (id from tokportal_list_accounts). To order a NEW account, posting or warming, use tokportal_create_bundle.",
+    "description": "Check the API connection of an account. Returns the current API connection state, checked_at, recovery action and separate feature eligibility. Ownership and current expected identity are checked. A fresh server check may be reused for up to 60 seconds and is invalidated by a newer disconnection event. An unavailable provider returns state checking, never a false disconnection. Messaging configuration eligible is not proof of an open reply window or successful send. This read does not create tasks or charge credits. This tool works on an account TokPortal already manages (id from tokportal_list_accounts). To order a NEW account, posting or warming, use tokportal_create_bundle.",
     "method": "GET",
     "path": "/accounts/{id}/connection",
     "requestContentType": null,
@@ -5144,7 +5050,7 @@ export const TOOLS: McpToolDefinition[] = [
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
@@ -5298,7 +5204,7 @@ export const TOOLS: McpToolDefinition[] = [
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
@@ -5431,7 +5337,7 @@ export const TOOLS: McpToolDefinition[] = [
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
@@ -5469,7 +5375,7 @@ export const TOOLS: McpToolDefinition[] = [
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
@@ -5796,7 +5702,7 @@ export const TOOLS: McpToolDefinition[] = [
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
@@ -6272,7 +6178,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_get_analytics_account_insights",
     "operationId": "getAnalyticsAccountInsights",
-    "description": "Get connected Instagram or TikTok insights. Read stored account-period insights, daily follower/reach history and per-post watch time, completion, traffic and audience data. Requires Creator or above; fields remain tier-aware. available=false and connected_analytics=null when no recently verified active Zernio connection exists, including after disconnection. Never starts a provider refresh. Account metrics use the explicit period; post metrics are lifetime observations. Missing metrics are omitted, not zero; completion_rate is 0..1, traffic_sources and audience_types are 0..100 percentages, watch times are seconds. Instagram demographics need an eligible audience (normally 100+ followers). Detailed metrics may lag 24–48 hours. The same connected_analytics block appears on getAnalyticsAccount.",
+    "description": "Get connected Instagram or TikTok insights. Read stored account-period insights, daily follower/reach history and per-post watch time, completion, traffic and audience data. Requires Creator or above; fields remain tier-aware. available=false and connected_analytics=null when no recently verified active account connection exists, including after disconnection. Never starts a provider refresh. Account metrics use the explicit period; post metrics are lifetime observations. Missing metrics are omitted, not zero; completion_rate is 0..1, traffic_sources and audience_types are 0..100 percentages, watch times are seconds. Instagram demographics need an eligible audience (normally 100+ followers). Detailed metrics may lag 24–48 hours. The same connected_analytics block appears on getAnalyticsAccount.",
     "method": "GET",
     "path": "/analytics/accounts/{id}/insights",
     "requestContentType": null,
@@ -6302,7 +6208,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_get_analytics_account",
     "operationId": "getAnalyticsAccount",
-    "description": "Get account analytics drilldown. Analytics v2 drilldown for one account: current metrics, top posts and demographics. Includes optional connected_analytics with account-period insights and post depth only while a Zernio connection has recent active identity proof; absent for disconnected accounts and Starter plans. getAnalyticsAccountInsights returns this block alone. This is the current endpoint; getAccountAnalytics is the older compatibility shape. Call getAnalyticsContract before interpreting numbers: top-line values are lifetime per-post totals, connected-account values are rolling windows, and your access tier may redact metrics. Missing fields mean unavailable, never zero.",
+    "description": "Get account analytics drilldown. Analytics v2 drilldown for one account: current metrics, top posts and demographics. Includes optional connected_analytics with account-period insights and post depth only while an account connection has recent active identity proof; absent for disconnected accounts and Starter plans. getAnalyticsAccountInsights returns this block alone. This is the current endpoint; getAccountAnalytics is the older compatibility shape. Call getAnalyticsContract before interpreting numbers: top-line values are lifetime per-post totals, connected-account values are rolling windows, and your access tier may redact metrics. Missing fields mean unavailable, never zero.",
     "method": "GET",
     "path": "/analytics/accounts/{id}",
     "requestContentType": null,
@@ -7073,9 +6979,9 @@ export const TOOLS: McpToolDefinition[] = [
     "annotations": {
       "title": "Set the pinned videos of a TikTok account",
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": true,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
