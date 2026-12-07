@@ -838,7 +838,7 @@ export const TOOLS: McpToolDefinition[] = [
     "annotations": {
       "title": "Configure keyword comment-to-DM",
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": true,
       "openWorldHint": true
     }
@@ -2182,7 +2182,7 @@ export const TOOLS: McpToolDefinition[] = [
     "annotations": {
       "title": "Set up a new account's profile (username, display name, bio, photo)",
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": true,
       "openWorldHint": true
     }
@@ -2620,7 +2620,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_patch_bundle_video",
     "operationId": "patchBundleVideo",
-    "description": "Patch video metadata or schedule. Changes a configured slot's name, description, external reference or schedule without re-sending its media. Rescheduling obeys the maximum of 3 videos per day per bundle AND — enforced since 2026-08-26, where before only the per-day cap ran — the same minimum publish lead time as configuration: today+1 with a delivered or existing account, today+3 while the account is still being created, in UTC. Today and any past date are rejected with `INVALID_DATE` carrying `min_days_ahead` and `earliest_allowed` (YYYY-MM-DD), the same shape the configure PUT returns. Send either target_publish_date (a 2-day window whose end is derived as that day + 1) or the target_publish_start_date/target_publish_end_date pair, never both — this is the ONLY endpoint where the window's end can be chosen, and it must fall strictly after the start. Cannot be used once the video is finalized. Requires active TokPortal Coverage on the resolved saved account, or permanent grandfathering: a due period renews automatically at the account's stored rate immediately before execution, and nothing starts if it cannot renew. See getAccountManagedSubscription.",
+    "description": "Edit a video slot or reschedule it. Update the name, description, external reference or publication date of one configured video before it is finalized. The media stays in place. To reschedule, send target_publish_date as the first day of a two-day UTC window. The window always ends the following day. The earliest start is today+1 for a delivered or existing account and today+3 for an account still being created. A bundle allows up to three videos per day. Requires active TokPortal Coverage on the resolved saved account, or permanent grandfathering: a due period renews automatically at the account's stored rate immediately before execution, and nothing starts if it cannot renew. See getAccountManagedSubscription.",
     "method": "PATCH",
     "path": "/bundles/{id}/videos/{position}",
     "requestContentType": "application/json",
@@ -2708,7 +2708,7 @@ export const TOOLS: McpToolDefinition[] = [
       "additionalProperties": false
     },
     "annotations": {
-      "title": "Patch video metadata or schedule",
+      "title": "Edit a video slot or reschedule it",
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
@@ -4741,7 +4741,7 @@ export const TOOLS: McpToolDefinition[] = [
     "annotations": {
       "title": "Configure the niche targets of a count-only Advanced Niche Warming purchase",
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": true,
       "openWorldHint": false
     }
@@ -5434,7 +5434,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_upload_video_direct",
     "operationId": "uploadVideoDirect",
-    "description": "Upload a video file. Uploads multipart/form-data directly through TokPortal and returns the public video URL, which goes straight into `video_url` on configureBundleVideo.",
+    "description": "Upload a video file. Upload a video file to TokPortal storage. Anyone with the returned public URL can view the file. Pass that URL as `video_url` when configuring a video slot.",
     "method": "POST",
     "path": "/upload/video/direct",
     "requestContentType": "multipart/form-data",
@@ -5490,7 +5490,7 @@ export const TOOLS: McpToolDefinition[] = [
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
@@ -5563,7 +5563,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_upload_image_direct",
     "operationId": "uploadImageDirect",
-    "description": "Upload an image file directly. Uploads multipart/form-data directly through TokPortal and returns storage details. Use the returned `public_url` for `carousel_images` and `storage_path` for `profile_picture_url`. The public URL has no built-in expiry and remains accessible while the stored object is available. HEIF/HEIC may be converted to JPEG. `purpose` is validated like it is on the JSON upload endpoints: an explicit value other than `carousel` or `profile_picture` is refused with INVALID_FIELD for MCP callers and reported in `meta.ignored_fields` for direct REST callers — it is no longer quietly rounded down to `carousel`. Omitting `purpose` still means `carousel`, which is the documented default. Confirm the destination with the returned `bucket`.",
+    "description": "Upload an image file directly. Upload an image file to TokPortal storage. Anyone with the returned public URL can view the file. Use the returned `public_url` for `carousel_images` and `storage_path` for `profile_picture_url`. The public URL has no built-in expiry and remains accessible while the stored object is available. HEIF/HEIC may be converted to JPEG. `purpose` is validated like it is on the JSON upload endpoints: an explicit value other than `carousel` or `profile_picture` is refused with INVALID_FIELD for MCP callers and reported in `meta.ignored_fields` for direct REST callers — it is no longer quietly rounded down to `carousel`. Omitting `purpose` still means `carousel`, which is the documented default. Confirm the destination with the returned `bucket`.",
     "method": "POST",
     "path": "/upload/image/direct",
     "requestContentType": "multipart/form-data",
@@ -5641,7 +5641,7 @@ export const TOOLS: McpToolDefinition[] = [
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
