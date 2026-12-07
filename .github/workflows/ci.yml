@@ -42,6 +42,7 @@ jobs:
           const client = new Client({ name: "ci", version: "0.0.0" });
           await client.connect(new StdioClientTransport({ command: process.execPath, args: ["dist/index.js"], env: process.env }));
           const { tools } = await client.listTools();
+          if (tools[2]?.name !== "tokportal_create_bundle") throw new Error("Missing quote tool at the start of discovery");
           if (tools.length < 50) throw new Error(`unexpected tool count ${tools.length}`);
           const ro = tools.find((t) => t.name === "tokportal_get_current_user");
           if (!ro?.annotations?.readOnlyHint) throw new Error("missing readOnlyHint annotation");
@@ -62,7 +63,13 @@ jobs:
             assert.match(guide, /OAuth/);
             assert.match(guide, /free quote/);
             const { tools } = await client.listTools();
-            assert.ok(tools.some(t => t.name === "tokportal_create_bundle"));
+            assert.deepEqual(tools.map(t => t.name), ["tokportal_connection_help"]);
+            const help = await client.callTool({name: "tokportal_connection_help", arguments: {}});
+            assert.equal(help.isError, false);
+            const { prompts } = await client.listPrompts();
+            assert.equal(prompts[0].name, "first_account_quote");
+            const prompt = await client.getPrompt({name: prompts[0].name});
+            assert.equal(prompt.messages[0].content.text, guide);
             const result = await client.callTool({ name: "tokportal_get_credit_costs", arguments: {} });
             assert.equal(result.isError, true);
             assert.equal(result.content[0].text, guide);

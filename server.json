@@ -3,7 +3,7 @@
   "name": "com.tokportal/mcp",
   "title": "TokPortal",
   "description": "Schedule posts and track results on TikTok and Instagram accounts operated by human managers.",
-  "version": "1.23.0",
+  "version": "1.24.0",
   "websiteUrl": "https://developers.tokportal.com/mcp",
   "repository": {
     "url": "https://github.com/tokportal/tokportal-mcp",
@@ -20,7 +20,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "tokportal-mcp",
-      "version": "1.23.0",
+      "version": "1.24.0",
       "transport": {
         "type": "stdio"
       },

@@ -83,6 +83,211 @@ export async function discoverAiAvailability(baseUrl: string, apiKey: string, fr
 // prettier-ignore
 export const TOOLS: McpToolDefinition[] = [
   {
+    "name": "tokportal_list_countries",
+    "operationId": "listCountries",
+    "description": "List the countries accounts can be created in. Lists the valid `country` values for bundle creation. Most are ISO-3166-1 alpha-2 (FR, DE, BR), but TokPortal's own codes are the authority and two of them are not alpha-2: the United States is `USA` and the United Kingdom is `UK`. Their ISO aliases `US` and `GB` are accepted and resolved to those two, so send a code from this list verbatim and never assume alpha-2. Call before createBundle or createBundlesBulk: `country` is validated against this list, and a full country name such as \"United States\" is rejected. `videos_only_countries` applies only to video orders on an existing account and is never valid for /bundles/bulk.",
+    "method": "GET",
+    "path": "/countries",
+    "requestContentType": null,
+    "multipartFields": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "List the countries accounts can be created in",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "tokportal_get_credit_costs",
+    "operationId": "getCreditCosts",
+    "description": "See current prices (in credits). Authoritative live credit prices and workspace cohort. Call it immediately before any purchase and never hard-code or recall a price. Not every key is orderable: `youtube_account_creation` is listed for reference only (YouTube bundles are rejected with YOUTUBE_DELAYED), and `niche_warming` and `deep_warming` are legacy prices published for backward compatibility only — they are not products a caller may choose, and `advanced_warming` (Advanced Niche Warming, priced per niche target) is the only warming TokPortal sells. `managed_account_subscription` (TokPortal Coverage) recurs every 30 days per account after the included first period, so a multi-account quote must include it as a monthly cost. There is no dry-run endpoint: assemble the total from this table (account setup + video slots + Advanced Niche Warming targets + edit slots + paid video options), apply the returned cohort and contract_bundle_allowance, and confirm it with the user before creating anything.",
+    "method": "GET",
+    "path": "/credit-costs",
+    "requestContentType": null,
+    "multipartFields": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "See current prices (in credits)",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "tokportal_create_bundle",
+    "operationId": "createBundle",
+    "description": "Preview a free account quote with dry_run:true. Omitting dry_run places a paid order. Get a new TikTok or Instagram account (created, warmed and posted on by TokPortal's team). Use this when the user wants a new TikTok or Instagram account, or more posts on an account TokPortal already runs (videos_only). TokPortal's human account managers create the account on their own devices, warm it up and post the scheduled videos, so you never sign up for or log into anything yourself: this call is the paid order. Typical first order: account_and_videos with Advanced Niche Warming at 3 targets and about 25 videos; every quantity can be adjusted. Creates and pays an account-only, account-and-videos, or videos-only bundle in one atomic creation checkout. Credits are debited immediately on a successful POST, not when the bundle is published, and THERE IS NO CANCELLATION OR REFUND PATH — read getCreditCosts and getCreditBalance and confirm the total with the user before calling. One bundle produces exactly one account; order several accounts with createBundlesBulk. TikTok and Instagram only: a YouTube bundle is rejected with YOUTUBE_DELAYED even though getCreditCosts lists a YouTube price. Advanced Niche Warming requires wants_advanced_warming: true ALONGSIDE advanced_warming_terms or advanced_warming_terms_count; targets sent without the flag are refused with ADVANCED_WARMING_FLAG_REQUIRED, never charged and dropped. Send the term list or the count, not two quantities that disagree (ADVANCED_WARMING_COUNT_MISMATCH), and send distinct terms — anything removed by cleanup fails the call with ADVANCED_WARMING_TERMS_REJECTED rather than silently reducing what you receive and pay for. Credit cost is calculated server-side from the workspace cohort and any contract_bundle_allowance returned by getCreditCosts. A qualifying allowance slot is consumed in the same transaction as the credit debit; failed requests consume nothing. The exact new-customer and saved-account cutoff is the immutable production PRE-migration instant returned by getCreditCosts. A real TikTok or Instagram saved account created on or after that cutoff receives its first 30 days of TokPortal Coverage included unless the creation response marks it contractually exempt, and Coverage then recurs every 30 days per account at the managed_account_subscription price. For Advanced Niche Warming, pass advanced_warming_terms now, or buy a target count with advanced_warming_terms_count at the effective workspace rate and configure the targets later via PUT /bundles/{id}/warming-terms — one or the other, always with wants_advanced_warming: true. Set the targets BEFORE publishing: publishBundle refuses a bundle whose warming has no targets (ADVANCED_WARMING_NOT_CONFIGURED), and a purchase left unconfigured is not refunded. The bundle is created in pending_setup and still needs configureBundleAccount and publishBundle. Delivered videos are approved automatically unless you send auto_finalize_videos: false — the response echoes the settlement mode as review_mode ('auto' or 'manual'), plus a one-off review_mode_notice when you left the choice to the default. external_ref is a client correlation and duplicate-detection aid, not a retry mechanism; only Idempotency-Key provides exact request replay.",
+    "method": "POST",
+    "path": "/bundles",
+    "requestContentType": "application/json",
+    "multipartFields": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "object",
+          "required": [
+            "bundle_type"
+          ],
+          "properties": {
+            "bundle_type": {
+              "type": "string",
+              "enum": [
+                "account_only",
+                "account_and_videos",
+                "videos_only"
+              ]
+            },
+            "platform": {
+              "type": "string",
+              "enum": [
+                "tiktok",
+                "instagram"
+              ],
+              "default": "tiktok",
+              "description": "TikTok or Instagram only. YouTube is priced in getCreditCosts but cannot be ordered: a YouTube bundle is rejected with YOUTUBE_DELAYED."
+            },
+            "country": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 5,
+              "description": "Country code exactly as returned by listCountries. Most are ISO-3166-1 alpha-2 (FR, DE, BR), but two are not: the United States is \"USA\" and the United Kingdom is \"UK\". The aliases \"US\" and \"GB\" are accepted and resolved to those. A full country name such as \"United States\" is rejected. Required unless bundle_type is videos_only."
+            },
+            "title": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "videos_quantity": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 500,
+              "default": 0,
+              "description": "Minimum 5 for a new videos_only bundle on an existing account. Zero is allowed for account-only creation. To buy 1-4 additional slots, use addBundleVideoSlots on an eligible active bundle; completed bundles cannot receive more slots."
+            },
+            "edits_quantity": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 500,
+              "default": 0
+            },
+            "wants_niche_warming": {
+              "type": "boolean",
+              "default": false,
+              "deprecated": true,
+              "description": "Legacy — kept only for accounts being re-created after a refund; use Advanced Niche Warming (wants_advanced_warming)."
+            },
+            "wants_deep_warming": {
+              "type": "boolean",
+              "default": false,
+              "deprecated": true,
+              "description": "Legacy — kept only for accounts being re-created after a refund; use Advanced Niche Warming (wants_advanced_warming)."
+            },
+            "wants_advanced_warming": {
+              "type": "boolean",
+              "default": false,
+              "description": "Advanced Niche Warming, the warming product: niche-target (search-term) based warming with recorded proof and a data report. MANDATORY whenever you send advanced_warming_terms or advanced_warming_terms_count — TokPortal never infers it, and sending targets without it is rejected with ADVANCED_WARMING_FLAG_REQUIRED rather than charged and dropped. The standard rate is 5 credits per target (per target, never per day); GET /credit-costs returns the effective rate. TikTok and Instagram only. Provide advanced_warming_terms now, or advanced_warming_terms_count to configure the targets later."
+            },
+            "advanced_warming_terms": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 30,
+              "x-item-count-multiple-of": 3,
+              "items": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 50
+              },
+              "description": "3-30 niche targets (search terms), count a multiple of 3, each 2-50 characters. REQUIRES wants_advanced_warming: true in the same body (ADVANCED_WARMING_FLAG_REQUIRED otherwise). Every term must survive cleanup intact: entries are trimmed and compared case-insensitively, and if any is dropped as a duplicate or for its length the call fails with ADVANCED_WARMING_TERMS_REJECTED listing what was dropped — TokPortal will not quietly deliver, or bill, fewer targets than you asked for. Send this list OR advanced_warming_terms_count, not both: a count that disagrees with the list length fails with ADVANCED_WARMING_COUNT_MISMATCH."
+            },
+            "advanced_warming_terms_count": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 30,
+              "multipleOf": 3,
+              "x-value-multiple-of": 3,
+              "description": "Number of niche targets to purchase (3-30, multiples of 3; standard rate 5 credits each; GET /credit-costs returns the effective rate); the alternative to advanced_warming_terms when the targets are not decided yet. REQUIRES wants_advanced_warming: true in the same body (ADVANCED_WARMING_FLAG_REQUIRED otherwise). Do not send it alongside advanced_warming_terms unless it equals that list's length — a disagreement fails with ADVANCED_WARMING_COUNT_MISMATCH instead of one quantity silently winning. Configure the targets later via PUT /bundles/{id}/warming-terms — but BEFORE publishing: publishBundle refuses a bundle whose warming has no targets (ADVANCED_WARMING_NOT_CONFIGURED), because a warming that can never start also stops the bundle from ever completing. A purchase left unconfigured is not refunded."
+            },
+            "niche_warming_instructions": {
+              "type": "string",
+              "maxLength": 2000,
+              "deprecated": true,
+              "description": "Legacy — kept only for accounts being re-created after a refund; use Advanced Niche Warming (wants_advanced_warming)."
+            },
+            "auto_finalize_videos": {
+              "type": "boolean",
+              "default": true,
+              "description": "Defaults to true: delivered videos are approved automatically and count as final. Set false to hold each delivered video for your manual review (approve or request corrections). Changeable later via updateBundle."
+            },
+            "account_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The single delivered account a videos_only bundle posts to. Required for videos_only bundles, forbidden otherwise. One bundle targets exactly one account — to post across several accounts, create one bundle per account."
+            },
+            "external_ref": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Optional client correlation reference and duplicate-detection aid for new-account bundles. Reusing it can return DUPLICATE_ACCOUNT_BUNDLE. It does not provide request retry or response replay; use Idempotency-Key for that."
+            }
+          },
+          "dependentRequired": {
+            "advanced_warming_terms": [
+              "wants_advanced_warming"
+            ],
+            "advanced_warming_terms_count": [
+              "wants_advanced_warming"
+            ]
+          },
+          "not": {
+            "required": [
+              "wants_niche_warming",
+              "wants_advanced_warming"
+            ],
+            "properties": {
+              "wants_niche_warming": {
+                "const": true
+              },
+              "wants_advanced_warming": {
+                "const": true
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "JSON request body."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "description": "Optional Idempotency-Key header for safe retries."
+        },
+        "dry_run": {
+          "type": "boolean",
+          "description": "Simulate this call: full validation and the real price, but nothing is created, no credits are debited, and no Idempotency-Key is consumed. Returned identifiers are synthetic and only usable in other dry-run calls."
+        }
+      },
+      "required": [
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Get a new TikTok or Instagram account (created, warmed and posted on by TokPortal's team)",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
     "name": "tokportal_send_account_inbox_message",
     "operationId": "sendAccountInboxMessage",
     "description": "Reply to an Instagram direct message. Send plain text in an existing owned Instagram conversation, on an eligible Creator or Business connection. No Facebook Page. Costs 0 credits for this release. Supply the conversation reference from GET inbox kind=conversations. Requires write access, current Coverage, live messaging permissions and an incoming message in the past 24 hours; no cold outreach. The server verifies the latest 100 messages and refuses without positive window proof. Keep request_key unchanged for an exact retry. Shared account leases and provider quotas apply. pending/unknown is not success and must not be resent; inspect GET operation and thread. succeeded means the provider returned a message ID, not recipient delivery or reading. Dry-run validates without sending. This tool works on an account TokPortal already manages (id from tokportal_list_accounts). To order a NEW account, posting or warming, use tokportal_create_bundle.",
@@ -1070,27 +1275,6 @@ export const TOOLS: McpToolDefinition[] = [
     }
   },
   {
-    "name": "tokportal_list_countries",
-    "operationId": "listCountries",
-    "description": "List the countries accounts can be created in. Lists the valid `country` values for bundle creation. Most are ISO-3166-1 alpha-2 (FR, DE, BR), but TokPortal's own codes are the authority and two of them are not alpha-2: the United States is `USA` and the United Kingdom is `UK`. Their ISO aliases `US` and `GB` are accepted and resolved to those two, so send a code from this list verbatim and never assume alpha-2. Call before createBundle or createBundlesBulk: `country` is validated against this list, and a full country name such as \"United States\" is rejected. `videos_only_countries` applies only to video orders on an existing account and is never valid for /bundles/bulk.",
-    "method": "GET",
-    "path": "/countries",
-    "requestContentType": null,
-    "multipartFields": [],
-    "inputSchema": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "annotations": {
-      "title": "List the countries accounts can be created in",
-      "readOnlyHint": true,
-      "destructiveHint": false,
-      "idempotentHint": true,
-      "openWorldHint": false
-    }
-  },
-  {
     "name": "tokportal_list_platforms",
     "operationId": "listPlatforms",
     "description": "List available platforms. Lists the orderable platforms and, per video type, the exact required and optional fields. Call before configuring any slot: TikTok carousels require `tiktok_sound_url`, Instagram posts and reels require `instagram_content_type`, and a story takes exactly one of `video_url` or `story_image_url` and no description. Only TikTok and Instagram can be ordered; YouTube fields exist on the video schema but YouTube bundles are rejected with YOUTUBE_DELAYED.",
@@ -1105,27 +1289,6 @@ export const TOOLS: McpToolDefinition[] = [
     },
     "annotations": {
       "title": "List available platforms",
-      "readOnlyHint": true,
-      "destructiveHint": false,
-      "idempotentHint": true,
-      "openWorldHint": false
-    }
-  },
-  {
-    "name": "tokportal_get_credit_costs",
-    "operationId": "getCreditCosts",
-    "description": "See current prices (in credits). Authoritative live credit prices and workspace cohort. Call it immediately before any purchase and never hard-code or recall a price. Not every key is orderable: `youtube_account_creation` is listed for reference only (YouTube bundles are rejected with YOUTUBE_DELAYED), and `niche_warming` and `deep_warming` are legacy prices published for backward compatibility only — they are not products a caller may choose, and `advanced_warming` (Advanced Niche Warming, priced per niche target) is the only warming TokPortal sells. `managed_account_subscription` (TokPortal Coverage) recurs every 30 days per account after the included first period, so a multi-account quote must include it as a monthly cost. There is no dry-run endpoint: assemble the total from this table (account setup + video slots + Advanced Niche Warming targets + edit slots + paid video options), apply the returned cohort and contract_bundle_allowance, and confirm it with the user before creating anything.",
-    "method": "GET",
-    "path": "/credit-costs",
-    "requestContentType": null,
-    "multipartFields": [],
-    "inputSchema": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "annotations": {
-      "title": "See current prices (in credits)",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
@@ -1429,169 +1592,6 @@ export const TOOLS: McpToolDefinition[] = [
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
-    }
-  },
-  {
-    "name": "tokportal_create_bundle",
-    "operationId": "createBundle",
-    "description": "Get a new TikTok or Instagram account (created, warmed and posted on by TokPortal's team). Use this when the user wants a new TikTok or Instagram account, or more posts on an account TokPortal already runs (videos_only). TokPortal's human account managers create the account on their own devices, warm it up and post the scheduled videos, so you never sign up for or log into anything yourself: this call is the paid order. Typical first order: account_and_videos with Advanced Niche Warming at 3 targets and about 25 videos; every quantity can be adjusted. Creates and pays an account-only, account-and-videos, or videos-only bundle in one atomic creation checkout. Credits are debited immediately on a successful POST, not when the bundle is published, and THERE IS NO CANCELLATION OR REFUND PATH — read getCreditCosts and getCreditBalance and confirm the total with the user before calling. One bundle produces exactly one account; order several accounts with createBundlesBulk. TikTok and Instagram only: a YouTube bundle is rejected with YOUTUBE_DELAYED even though getCreditCosts lists a YouTube price. Advanced Niche Warming requires wants_advanced_warming: true ALONGSIDE advanced_warming_terms or advanced_warming_terms_count; targets sent without the flag are refused with ADVANCED_WARMING_FLAG_REQUIRED, never charged and dropped. Send the term list or the count, not two quantities that disagree (ADVANCED_WARMING_COUNT_MISMATCH), and send distinct terms — anything removed by cleanup fails the call with ADVANCED_WARMING_TERMS_REJECTED rather than silently reducing what you receive and pay for. Credit cost is calculated server-side from the workspace cohort and any contract_bundle_allowance returned by getCreditCosts. A qualifying allowance slot is consumed in the same transaction as the credit debit; failed requests consume nothing. The exact new-customer and saved-account cutoff is the immutable production PRE-migration instant returned by getCreditCosts. A real TikTok or Instagram saved account created on or after that cutoff receives its first 30 days of TokPortal Coverage included unless the creation response marks it contractually exempt, and Coverage then recurs every 30 days per account at the managed_account_subscription price. For Advanced Niche Warming, pass advanced_warming_terms now, or buy a target count with advanced_warming_terms_count at the effective workspace rate and configure the targets later via PUT /bundles/{id}/warming-terms — one or the other, always with wants_advanced_warming: true. Set the targets BEFORE publishing: publishBundle refuses a bundle whose warming has no targets (ADVANCED_WARMING_NOT_CONFIGURED), and a purchase left unconfigured is not refunded. The bundle is created in pending_setup and still needs configureBundleAccount and publishBundle. Delivered videos are approved automatically unless you send auto_finalize_videos: false — the response echoes the settlement mode as review_mode ('auto' or 'manual'), plus a one-off review_mode_notice when you left the choice to the default. external_ref is a client correlation and duplicate-detection aid, not a retry mechanism; only Idempotency-Key provides exact request replay.",
-    "method": "POST",
-    "path": "/bundles",
-    "requestContentType": "application/json",
-    "multipartFields": [],
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "body": {
-          "type": "object",
-          "required": [
-            "bundle_type"
-          ],
-          "properties": {
-            "bundle_type": {
-              "type": "string",
-              "enum": [
-                "account_only",
-                "account_and_videos",
-                "videos_only"
-              ]
-            },
-            "platform": {
-              "type": "string",
-              "enum": [
-                "tiktok",
-                "instagram"
-              ],
-              "default": "tiktok",
-              "description": "TikTok or Instagram only. YouTube is priced in getCreditCosts but cannot be ordered: a YouTube bundle is rejected with YOUTUBE_DELAYED."
-            },
-            "country": {
-              "type": "string",
-              "minLength": 2,
-              "maxLength": 5,
-              "description": "Country code exactly as returned by listCountries. Most are ISO-3166-1 alpha-2 (FR, DE, BR), but two are not: the United States is \"USA\" and the United Kingdom is \"UK\". The aliases \"US\" and \"GB\" are accepted and resolved to those. A full country name such as \"United States\" is rejected. Required unless bundle_type is videos_only."
-            },
-            "title": {
-              "type": "string",
-              "maxLength": 200
-            },
-            "videos_quantity": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 500,
-              "default": 0,
-              "description": "Minimum 5 for a new videos_only bundle on an existing account. Zero is allowed for account-only creation. To buy 1-4 additional slots, use addBundleVideoSlots on an eligible active bundle; completed bundles cannot receive more slots."
-            },
-            "edits_quantity": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 500,
-              "default": 0
-            },
-            "wants_niche_warming": {
-              "type": "boolean",
-              "default": false,
-              "deprecated": true,
-              "description": "Legacy — kept only for accounts being re-created after a refund; use Advanced Niche Warming (wants_advanced_warming)."
-            },
-            "wants_deep_warming": {
-              "type": "boolean",
-              "default": false,
-              "deprecated": true,
-              "description": "Legacy — kept only for accounts being re-created after a refund; use Advanced Niche Warming (wants_advanced_warming)."
-            },
-            "wants_advanced_warming": {
-              "type": "boolean",
-              "default": false,
-              "description": "Advanced Niche Warming, the warming product: niche-target (search-term) based warming with recorded proof and a data report. MANDATORY whenever you send advanced_warming_terms or advanced_warming_terms_count — TokPortal never infers it, and sending targets without it is rejected with ADVANCED_WARMING_FLAG_REQUIRED rather than charged and dropped. The standard rate is 5 credits per target (per target, never per day); GET /credit-costs returns the effective rate. TikTok and Instagram only. Provide advanced_warming_terms now, or advanced_warming_terms_count to configure the targets later."
-            },
-            "advanced_warming_terms": {
-              "type": "array",
-              "minItems": 3,
-              "maxItems": 30,
-              "x-item-count-multiple-of": 3,
-              "items": {
-                "type": "string",
-                "minLength": 2,
-                "maxLength": 50
-              },
-              "description": "3-30 niche targets (search terms), count a multiple of 3, each 2-50 characters. REQUIRES wants_advanced_warming: true in the same body (ADVANCED_WARMING_FLAG_REQUIRED otherwise). Every term must survive cleanup intact: entries are trimmed and compared case-insensitively, and if any is dropped as a duplicate or for its length the call fails with ADVANCED_WARMING_TERMS_REJECTED listing what was dropped — TokPortal will not quietly deliver, or bill, fewer targets than you asked for. Send this list OR advanced_warming_terms_count, not both: a count that disagrees with the list length fails with ADVANCED_WARMING_COUNT_MISMATCH."
-            },
-            "advanced_warming_terms_count": {
-              "type": "integer",
-              "minimum": 3,
-              "maximum": 30,
-              "multipleOf": 3,
-              "x-value-multiple-of": 3,
-              "description": "Number of niche targets to purchase (3-30, multiples of 3; standard rate 5 credits each; GET /credit-costs returns the effective rate); the alternative to advanced_warming_terms when the targets are not decided yet. REQUIRES wants_advanced_warming: true in the same body (ADVANCED_WARMING_FLAG_REQUIRED otherwise). Do not send it alongside advanced_warming_terms unless it equals that list's length — a disagreement fails with ADVANCED_WARMING_COUNT_MISMATCH instead of one quantity silently winning. Configure the targets later via PUT /bundles/{id}/warming-terms — but BEFORE publishing: publishBundle refuses a bundle whose warming has no targets (ADVANCED_WARMING_NOT_CONFIGURED), because a warming that can never start also stops the bundle from ever completing. A purchase left unconfigured is not refunded."
-            },
-            "niche_warming_instructions": {
-              "type": "string",
-              "maxLength": 2000,
-              "deprecated": true,
-              "description": "Legacy — kept only for accounts being re-created after a refund; use Advanced Niche Warming (wants_advanced_warming)."
-            },
-            "auto_finalize_videos": {
-              "type": "boolean",
-              "default": true,
-              "description": "Defaults to true: delivered videos are approved automatically and count as final. Set false to hold each delivered video for your manual review (approve or request corrections). Changeable later via updateBundle."
-            },
-            "account_id": {
-              "type": "string",
-              "format": "uuid",
-              "description": "The single delivered account a videos_only bundle posts to. Required for videos_only bundles, forbidden otherwise. One bundle targets exactly one account — to post across several accounts, create one bundle per account."
-            },
-            "external_ref": {
-              "type": "string",
-              "maxLength": 200,
-              "description": "Optional client correlation reference and duplicate-detection aid for new-account bundles. Reusing it can return DUPLICATE_ACCOUNT_BUNDLE. It does not provide request retry or response replay; use Idempotency-Key for that."
-            }
-          },
-          "dependentRequired": {
-            "advanced_warming_terms": [
-              "wants_advanced_warming"
-            ],
-            "advanced_warming_terms_count": [
-              "wants_advanced_warming"
-            ]
-          },
-          "not": {
-            "required": [
-              "wants_niche_warming",
-              "wants_advanced_warming"
-            ],
-            "properties": {
-              "wants_niche_warming": {
-                "const": true
-              },
-              "wants_advanced_warming": {
-                "const": true
-              }
-            }
-          },
-          "additionalProperties": false,
-          "description": "JSON request body."
-        },
-        "idempotency_key": {
-          "type": "string",
-          "description": "Optional Idempotency-Key header for safe retries."
-        },
-        "dry_run": {
-          "type": "boolean",
-          "description": "Simulate this call: full validation and the real price, but nothing is created, no credits are debited, and no Idempotency-Key is consumed. Returned identifiers are synthetic and only usable in other dry-run calls."
-        }
-      },
-      "required": [
-        "body"
-      ],
-      "additionalProperties": false
-    },
-    "annotations": {
-      "title": "Get a new TikTok or Instagram account (created, warmed and posted on by TokPortal's team)",
-      "readOnlyHint": false,
-      "destructiveHint": true,
-      "idempotentHint": false,
-      "openWorldHint": true
     }
   },
   {
