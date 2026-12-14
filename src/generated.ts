@@ -2586,7 +2586,7 @@ export const TOOLS: McpToolDefinition[] = [
             },
             "disclose_as_ads": {
               "type": "boolean",
-              "description": "Disclose as ad (free). If true, the manager will enable branded-content/paid-partnership disclosure (or add #ad) when posting."
+              "description": "Disclose as ad (free). If true, the post carries the platform's ad disclosure: on TikTok, Disclose post content set to 'Your brand' (shown as Promotional content); on Instagram, the Paid partnership label; on YouTube, Paid promotion."
             },
             "instant_repost_as_story": {
               "type": "boolean",
@@ -2909,7 +2909,7 @@ export const TOOLS: McpToolDefinition[] = [
                   },
                   "disclose_as_ads": {
                     "type": "boolean",
-                    "description": "Disclose as ad (free). If true, the manager will enable branded-content/paid-partnership disclosure (or add #ad) when posting."
+                    "description": "Disclose as ad (free). If true, the post carries the platform's ad disclosure: on TikTok, Disclose post content set to 'Your brand' (shown as Promotional content); on Instagram, the Paid partnership label; on YouTube, Paid promotion."
                   },
                   "instant_repost_as_story": {
                     "type": "boolean",
@@ -5242,8 +5242,8 @@ export const TOOLS: McpToolDefinition[] = [
     "annotations": {
       "title": "Update a webhook endpoint",
       "readOnlyHint": false,
-      "destructiveHint": false,
-      "idempotentHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
       "openWorldHint": true
     }
   },
@@ -6612,7 +6612,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_create_video_archive_request",
     "operationId": "createVideoArchiveRequest",
-    "description": "Archive a finalized video (hide it from the public profile). Asks the account manager to hide one finalized video from the public profile: set to \"Only you\" on TikTok, archived on Instagram. The video is not deleted. Debits 1 credit. The video must be finalized on TikTok or Instagram with a post link. Active TokPortal Coverage and an active account manager are required, with the same rules as account edit and ad code requests. Coverage validation, manager assignment, the debit and task creation are atomic: a failed prerequisite never charges. Only one open request per video is allowed and a video is archived at most once. After the manager confirms, TokPortal checks that the post is no longer public before marking it archived. Poll the GET endpoint until `archived` is true. No body is required.",
+    "description": "Archive a finalized video (hide it from the public profile). Asks the account manager to hide one finalized video from the public profile: set to \"Only you\" on TikTok, archived on Instagram. The video is not deleted. Debits 1 credit. The video must be finalized on TikTok or Instagram with a post link. Active TokPortal Coverage and an active account manager are required, with the same rules as account edit and ad code requests. Coverage validation, manager assignment, the debit and task creation are atomic: a failed prerequisite never charges. Only one open request per video is allowed and each post is archived at most once: if the video is posted again under a new link, the new post can be archived with a new request, for 1 credit. After the manager confirms, TokPortal checks that the post is no longer public before marking it archived. Poll the GET endpoint until `archived` is true. No body is required.",
     "method": "POST",
     "path": "/videos/{id}/archive-request",
     "requestContentType": null,
