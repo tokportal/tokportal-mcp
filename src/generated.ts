@@ -7739,6 +7739,147 @@ export const TOOLS: McpToolDefinition[] = [
     }
   },
   {
+    "name": "tokportal_list_analytics_partners",
+    "operationId": "listAnalyticsPartners",
+    "description": "List analytics partners. Lists the partners you can share accounts with (for example LaunchPoint). A partner you share an account with can read that account's analytics with its own partner key, read-only, until you stop sharing it. Use the code with createAnalyticsPartnerLinkCode.",
+    "method": "GET",
+    "path": "/analytics-partners",
+    "requestContentType": null,
+    "multipartFields": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "List analytics partners",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "tokportal_create_analytics_partner_link_code",
+    "operationId": "createAnalyticsPartnerLinkCode",
+    "description": "Share accounts with an analytics partner. Creates a single-use code, valid 10 minutes, that shares 1 to 20 of your TikTok or Instagram accounts with the partner. Nothing is shared yet: the account owner must open handoff_url in a browser where they are signed in to the partner. That page posts the code to the partner, which then confirms the selection. Each shared account is returned with its native numeric platform user id (platform_uid); when TokPortal does not know it yet, it is looked up publicly before the code is created, which can take up to about 15 seconds. If any account cannot be shared (not in your workspace, not TikTok or Instagram, blocked by TokPortal, or its identity could not be verified), no code is created and error.details.refusals lists each refused account with its reason. Sharing is free. Sharing an account again with the same partner replaces the previous share. Do not send Idempotency-Key. The successful response contains a secret and is never stored in the replay ledger. A request with the header is rejected with IDEMPOTENCY_KEY_NOT_ALLOWED_FOR_SENSITIVE_RESPONSE (400) before any ledger claim or operation execution. Dry-run runs every check and stops before any lookup or write: it returns a synthetic code, null URLs, and platform_uid null for accounts that would be looked up.",
+    "method": "POST",
+    "path": "/analytics-partners/{partner}/link-codes",
+    "requestContentType": "application/json",
+    "multipartFields": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "partner": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+          "description": "Partner code from listAnalyticsPartners, for example launchpoint."
+        },
+        "body": {
+          "type": "object",
+          "required": [
+            "account_ids"
+          ],
+          "properties": {
+            "account_ids": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "description": "1 to 20 saved account IDs of your workspace, TikTok or Instagram. Duplicates are ignored."
+            }
+          },
+          "additionalProperties": false,
+          "description": "JSON request body."
+        },
+        "dry_run": {
+          "type": "boolean",
+          "description": "Simulate this call: full validation and the real price, but nothing is created, no credits are debited, and no Idempotency-Key is consumed. Returned identifiers are synthetic and only usable in other dry-run calls."
+        }
+      },
+      "required": [
+        "partner",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Share accounts with an analytics partner",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "tokportal_list_analytics_partner_links",
+    "operationId": "listAnalyticsPartnerLinks",
+    "description": "List accounts shared with analytics partners. Lists the accounts you currently share with analytics partners, newest first. status is active when the partner can read the account's analytics, paused when TokPortal Coverage is unpaid or the account was revealed (the partner receives no data, and the share resumes by itself when Coverage is paid again), or revoked when the account was banned or can no longer be recovered (share it again if it comes back). status_reason gives the TokPortal state behind a paused or revoked share. Accounts you stopped sharing are not listed.",
+    "method": "GET",
+    "path": "/analytics-partners/links",
+    "requestContentType": null,
+    "multipartFields": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Only the shares of this saved account."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "List accounts shared with analytics partners",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "tokportal_revoke_analytics_partner_link",
+    "operationId": "revokeAnalyticsPartnerLink",
+    "description": "Stop sharing an account with an analytics partner. Stops sharing one account with one partner, immediately: the partner's next read of this account is refused. Other accounts and other partners are not affected. To share the account again, create a new link code.",
+    "method": "DELETE",
+    "path": "/analytics-partners/links/{id}",
+    "requestContentType": null,
+    "multipartFields": [],
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Partner link ID from listAnalyticsPartnerLinks."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "description": "Optional Idempotency-Key header for safe retries."
+        },
+        "dry_run": {
+          "type": "boolean",
+          "description": "Simulate this call: full validation and the real price, but nothing is created, no credits are debited, and no Idempotency-Key is consumed. Returned identifiers are synthetic and only usable in other dry-run calls."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Stop sharing an account with an analytics partner",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "tokportal_ai_catalog",
     "operationId": "aiCatalog",
     "description": "Discover AI models and capabilities. Lists public model aliases and availability. A blocked capability is not usable. Fetch the chosen model schema before quoting; never infer support from a model name.",
