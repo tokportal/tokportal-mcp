@@ -4,7 +4,7 @@ import {
   CONNECTION_HELP,
   firstQuoteMessage,
   QUOTE_PROMPT_DEFINITION,
-  SERVER_INSTRUCTIONS,
+  serverInstructions,
 } from "./onboarding.generated.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -385,7 +385,9 @@ const server = new Server(
     version: TOKPORTAL_MCP_VERSION,
   },
   {
-    instructions: apiKey ? SERVER_INSTRUCTIONS : CONNECTION_HELP,
+    instructions: apiKey
+      ? serverInstructions(await discoverAiAvailability(baseUrl, apiKey))
+      : CONNECTION_HELP,
     capabilities: {
       tools: {},
       prompts: {},
