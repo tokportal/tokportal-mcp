@@ -16,10 +16,10 @@ Docs https://developers.tokportal.com · API base https://app.tokportal.com/api/
 
 Two ways to use it:
 
-| Mode | Transport | When to use |
-| --- | --- | --- |
-| **Local** (`npx tokportal-mcp`) | stdio | Desktop clients, local agents, file uploads from disk |
-| **Remote** (`https://app.tokportal.com/api/ext/mcp`) | Streamable HTTP | Hosted agents, no install; same tool catalogue |
+| Mode                                                 | Transport       | When to use                                           |
+| ---------------------------------------------------- | --------------- | ----------------------------------------------------- |
+| **Local** (`npx tokportal-mcp`)                      | stdio           | Desktop clients, local agents, file uploads from disk |
+| **Remote** (`https://app.tokportal.com/api/ext/mcp`) | Streamable HTTP | Hosted agents, no install; same tool catalogue        |
 
 Requires Node.js 20 or newer. The local server runs on it directly. Get an API key at https://app.tokportal.com/developer/api-keys?utm_source=npm&utm_medium=readme&utm_campaign=tokportal-mcp (format `sk_` + 64 hex chars).
 
@@ -34,7 +34,7 @@ Ask your assistant for a quote for one TikTok or Instagram account in your chose
 ## 30-second quickstart
 
 ```bash
-npm install -g tokportal-mcp@1.24.0
+npm install -g tokportal-mcp@1.25.0
 TOKPORTAL_API_KEY=sk_your_key_here tokportal-mcp
 ```
 
@@ -62,7 +62,10 @@ await client.connect(
 );
 
 const { tools } = await client.listTools(); // Core tools, plus 7 when AI is enabled
-const me = await client.callTool({ name: "tokportal_get_current_user", arguments: {} });
+const me = await client.callTool({
+  name: "tokportal_get_current_user",
+  arguments: {},
+});
 console.log(tools.length, me.content[0].text);
 ```
 
@@ -70,8 +73,7 @@ console.log(tools.length, me.content[0].text);
 
 AI discovery calls authenticated `GET /ai/status`. If unavailable, only the existing catalogue is shown; no provider fallback or automatic payment is attempted. Local AI support requires `1.16.0` or newer and server-side availability. Installing this package does not enable generation, grant spending permissions or activate billing. Version `1.15.1` retains the existing account-management tools without AI discovery. Remote availability is controlled server-side.
 
-
-Generation requires `body: { quote_id, max_cost_usd }` and `idempotency_key`. Reuse the same key after an uncertain response. Quotes expire within 15 minutes; use the returned expiry. The AI dollar wallet is independent of account-management credits. AI tools do not accept the legacy `dry_run` contract; use the quote operation, which does not start paid provider work. Cancellation is best effort, not a refund guarantee. Creation does not publish: review the returned assets, then use existing TokPortal scheduling tools.
+For a requested generation, send `model`, `prompt` and model-specific controls in `body`, with an `idempotency_key`. The server reserves funds within the approved limits of the key. An optional `max_cost_usd` lowers the cap for this request. A separate quote is optional. Reuse the same key and body after an uncertain response. The AI dollar wallet is independent of account-management credits. AI tools do not accept the legacy `dry_run` contract; use the quote operation, which does not start paid provider work. Cancellation is best effort, not a refund guarantee. Creation does not publish: review the returned assets, then use existing TokPortal scheduling tools.
 
 ## Client configuration
 
@@ -196,10 +198,10 @@ or `Authorization: Bearer sk_...`. Example for clients using the `url` form:
 
 ## Environment variables
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `TOKPORTAL_API_KEY` | yes | API key (`sk_` + 64 hex). Only a SHA-256 hash is stored server-side. |
-| `TOKPORTAL_BASE_URL` | no | Defaults to `https://app.tokportal.com/api/ext`. |
+| Variable             | Required | Description                                                          |
+| -------------------- | -------- | -------------------------------------------------------------------- |
+| `TOKPORTAL_API_KEY`  | yes      | API key (`sk_` + 64 hex). Only a SHA-256 hash is stored server-side. |
+| `TOKPORTAL_BASE_URL` | no       | Defaults to `https://app.tokportal.com/api/ext`.                     |
 
 ## How the tools work
 
@@ -211,7 +213,7 @@ The server exposes TokPortal API actions as MCP tools over stdio. It is generate
 - Multipart upload tools are generated from OpenAPI too. Binary fields are exposed as local path inputs such as `file_path`, with the remaining form fields exposed by their schema names.
 - Mutations accept an optional `idempotency_key` (sent as `Idempotency-Key`) except for secret-bearing operations (credential reveal, verification codes, webhook creation, signed upload URLs, report creation) which are never replayed.
 
-The MCP server sends `X-TokPortal-Client: tokportal-mcp/1.24.0` on API requests for observability and support diagnostics.
+The MCP server sends `X-TokPortal-Client: tokportal-mcp/1.25.0` on API requests for observability and support diagnostics.
 
 Failed tool calls return an error result with a `diagnostics` object containing `request_id`, `retry_after_seconds`, and `rate_limit` when those headers are available.
 

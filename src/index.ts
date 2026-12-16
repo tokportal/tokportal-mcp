@@ -4,7 +4,7 @@ import {
   CONNECTION_HELP,
   firstQuoteMessage,
   QUOTE_PROMPT_DEFINITION,
-  SERVER_INSTRUCTIONS,
+  serverInstructions,
 } from "./onboarding.generated.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -26,7 +26,7 @@ import {
   type McpToolDefinition,
 } from "./generated.js";
 
-const TOKPORTAL_MCP_VERSION = "1.24.0";
+const TOKPORTAL_MCP_VERSION = "1.25.0";
 const TOKPORTAL_CLIENT_HEADER = `tokportal-mcp/${TOKPORTAL_MCP_VERSION}`;
 
 const apiKey = process.env.TOKPORTAL_API_KEY;
@@ -385,7 +385,9 @@ const server = new Server(
     version: TOKPORTAL_MCP_VERSION,
   },
   {
-    instructions: apiKey ? SERVER_INSTRUCTIONS : CONNECTION_HELP,
+    instructions: apiKey
+      ? serverInstructions(await discoverAiAvailability(baseUrl, apiKey))
+      : CONNECTION_HELP,
     capabilities: {
       tools: {},
       prompts: {},

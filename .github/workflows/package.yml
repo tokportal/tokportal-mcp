@@ -1,6 +1,16 @@
 name: Build signed npm archive
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - package-lock.json
+      - src/**
+      - tsconfig.json
+      - README.md
+      - LICENSE
 
 permissions: {}
 
@@ -12,10 +22,10 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24.13.0'
       - run: npm ci --ignore-scripts
@@ -38,7 +48,7 @@ jobs:
             writeFileSync('release/npm-provenance.json', JSON.stringify(bundle));
           }).catch(error => { console.error(error.message); process.exitCode = 1; });
           JS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: signed-npm-archive
           path: release/
