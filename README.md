@@ -34,7 +34,7 @@ Ask your assistant for a quote for one TikTok or Instagram account in your chose
 ## 30-second quickstart
 
 ```bash
-npm install -g tokportal-mcp@1.25.1
+npm install -g tokportal-mcp@1.25.2
 TOKPORTAL_API_KEY=sk_your_key_here tokportal-mcp
 ```
 
@@ -42,7 +42,7 @@ The server speaks MCP over stdio. Point any MCP client at it and ask, for exampl
 
 > "Use tokportal_quote_account to quote one TikTok account in the USA with my current workspace pricing. Show me the immediate and recurring costs, and wait for my GO before any live purchase."
 
-The first-account quote uses read access and returns the upfront and recurring credit costs with zero credits charged. To preview a custom order with write access, pass `dry_run: true` to `tokportal_create_bundle`. Ask for confirmation before placing any order. See the [sandbox contract](https://developers.tokportal.com/sandbox/).
+The first-account quote uses read access. It shows the upfront cost, recurring Coverage terms, current workspace balance and any credit shortfall. If the balance is unavailable, the price remains visible. The quote creates no order and charges zero credits. To preview a custom order with write access, pass `dry_run: true` to `tokportal_create_bundle`. Ask for confirmation before placing any order. See the [sandbox contract](https://developers.tokportal.com/sandbox/).
 
 In clients with an MCP prompt menu, select `first_account_quote` to start the same preview. A local server started without a key exposes `tokportal_connection_help` with sign-in instructions.
 
@@ -213,7 +213,7 @@ The server exposes TokPortal API actions as MCP tools over stdio. It is generate
 - Multipart upload tools are generated from OpenAPI too. Binary fields are exposed as local path inputs such as `file_path`, with the remaining form fields exposed by their schema names.
 - Mutations accept an optional `idempotency_key` (sent as `Idempotency-Key`) except for secret-bearing operations (credential reveal, verification codes, webhook creation, signed upload URLs, report creation) which are never replayed.
 
-The MCP server sends `X-TokPortal-Client: tokportal-mcp/1.25.1` on API requests for observability and support diagnostics.
+The MCP server sends `X-TokPortal-Client: tokportal-mcp/1.25.2` on API requests for observability and support diagnostics.
 
 Failed tool calls return an error result with a `diagnostics` object containing `request_id`, `retry_after_seconds`, and `rate_limit` when those headers are available.
 

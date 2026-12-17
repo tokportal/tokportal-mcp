@@ -3,6 +3,8 @@
 import {
   CONNECTION_HELP,
   firstQuoteMessage,
+  quoteHeaders,
+  withQuoteGuidance,
   QUOTE_PROMPT_DEFINITION,
   serverInstructions,
 } from "./onboarding.generated.js";
@@ -26,7 +28,7 @@ import {
   type McpToolDefinition,
 } from "./generated.js";
 
-const TOKPORTAL_MCP_VERSION = "1.25.1";
+const TOKPORTAL_MCP_VERSION = "1.25.2";
 const TOKPORTAL_CLIENT_HEADER = `tokportal-mcp/${TOKPORTAL_MCP_VERSION}`;
 
 const apiKey = process.env.TOKPORTAL_API_KEY;
@@ -313,6 +315,7 @@ async function callTool(name: string, args: Record<string, unknown>) {
     method: tool.method,
     headers: {
       Accept: "application/json",
+      ...quoteHeaders(tool.name),
       "X-API-Key": apiKey,
       "X-TokPortal-Client": TOKPORTAL_CLIENT_HEADER,
       ...(tool.requestContentType === "application/json" &&
@@ -328,7 +331,11 @@ async function callTool(name: string, args: Record<string, unknown>) {
   });
 
   const text = await response.text();
-  const payload = parsePayload(text);
+  const payload = withQuoteGuidance(
+    tool.name,
+    response.status,
+    parsePayload(text),
+  );
 
   if (response.status === 401) {
     return { ...textContent(CONNECTION_HELP), isError: true };
