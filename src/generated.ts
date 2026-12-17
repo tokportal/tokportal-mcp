@@ -6930,7 +6930,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_cancel_tik_tok_appeal",
     "operationId": "cancelTikTokAppeal",
-    "description": "Cancel a TikTok appeal (full refund). Cancels an open appeal and refunds its 8 credits. Refused once the manager has submitted (status `completed`) or when it is already cancelled. No body is required.",
+    "description": "Cancel a TikTok appeal and refund it. Cancels an open appeal and refunds its 8 credits. Refunded credits keep the expiry date of the credits that paid; credits that have expired since the payment are not refunded, and `credits_refunded` says how many came back. Refused once the manager has submitted (status `completed`) or when it is already cancelled. No body is required.",
     "method": "POST",
     "path": "/tiktok-appeals/{id}/cancel",
     "requestContentType": null,
@@ -6958,7 +6958,7 @@ export const TOOLS: McpToolDefinition[] = [
       "additionalProperties": false
     },
     "annotations": {
-      "title": "Cancel a TikTok appeal (full refund)",
+      "title": "Cancel a TikTok appeal and refund it",
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": false,
@@ -7087,7 +7087,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_cancel_pinned_videos_request",
     "operationId": "cancelPinnedVideosRequest",
-    "description": "Cancel a pinned videos request (full refund). Cancels a request the manager has not submitted yet (status `open`) and refunds its credits. The pinned videos of the account do not change. Refused once the manager has submitted (status `checking` or `completed`) or when it is already cancelled. No body is required.",
+    "description": "Cancel a pinned videos request and refund it. Cancels a request the manager has not submitted yet (status `open`) and refunds its credits. Refunded credits keep the expiry date of the credits that paid; credits that have expired since the payment are not refunded, and `credits_refunded` says how many came back. The pinned videos of the account do not change. Refused once the manager has submitted (status `checking` or `completed`) or when it is already cancelled. No body is required.",
     "method": "POST",
     "path": "/pinned-video-requests/{id}/cancel",
     "requestContentType": null,
@@ -7115,7 +7115,7 @@ export const TOOLS: McpToolDefinition[] = [
       "additionalProperties": false
     },
     "annotations": {
-      "title": "Cancel a pinned videos request (full refund)",
+      "title": "Cancel a pinned videos request and refund it",
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": false,
@@ -7581,7 +7581,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_delete_comment_task",
     "operationId": "deleteCommentTask",
-    "description": "Cancel a pending comment task. Cancels an owned task only while its status is pending. The terminal transition and refund of the task's exact stored credit cost commit atomically and are idempotent. Current tasks refund 1 credit, or 2 for a task with an image; credits_refunded remains authoritative for historical tasks. Cancellation remains available when Coverage is paused because it stops pending work rather than executing it. Reuse the same Idempotency-Key after an uncertain transport result.",
+    "description": "Cancel a pending comment task. Cancels an owned task only while its status is pending. The terminal transition and refund of the task's exact stored credit cost commit atomically and are idempotent. Current tasks cost 1 credit, or 2 for a task with an image. Refunded credits keep the expiry date of the credits that paid; credits that have expired since the payment are not refunded, and `credits_refunded` says how many came back. Cancellation remains available when Coverage is paused because it stops pending work rather than executing it. Reuse the same Idempotency-Key after an uncertain transport result.",
     "method": "DELETE",
     "path": "/comments/{id}",
     "requestContentType": null,
