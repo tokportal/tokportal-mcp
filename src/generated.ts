@@ -757,7 +757,7 @@ export const TOOLS: McpToolDefinition[] = [
     "annotations": {
       "title": "Update a comment auto-reply rule",
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": true,
       "openWorldHint": true
     }
