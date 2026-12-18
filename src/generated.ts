@@ -3097,7 +3097,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_publish_bundle_video",
     "operationId": "publishBundleVideo",
-    "description": "Publish one video slot. Queues one configured slot for posting on its target date. Irreversible once the video has posted. A date that has reached today or the past can move to the earliest allowed day. Bundles enabled for same-day API posting can keep today's UTC date. When the date moves, the response carries `date_adjusted: true`, `original_date`, `new_date` (both YYYY-MM-DD) and `hint`. Requires active TokPortal Coverage on the resolved saved account, or permanent grandfathering: a due period renews automatically at the account's stored rate immediately before execution, and nothing starts if it cannot renew. See getAccountManagedSubscription.",
+    "description": "Publish one video slot. Queues one configured slot for posting on its target date. Irreversible once the video has posted. A date that has reached today or the past can move to the earliest allowed day. Bundles enabled for same-day API posting can keep today's UTC date. On opted-in direct posting accounts, supply `publish_at` with a future timestamp and timezone for same-day or future posting at any hour. The response echoes `scheduled_at`. Upload starts on the first worker run at or after that time. The platform may need additional processing time. When the date moves, the response carries `date_adjusted: true`, `original_date`, `new_date` (both YYYY-MM-DD) and `hint`. Requires active TokPortal Coverage on the resolved saved account, or permanent grandfathering: a due period renews automatically at the account's stored rate immediately before execution, and nothing starts if it cannot renew. See getAccountManagedSubscription.",
     "method": "POST",
     "path": "/bundles/{id}/videos/{position}/publish",
     "requestContentType": null,
@@ -3114,6 +3114,11 @@ export const TOOLS: McpToolDefinition[] = [
           "type": "integer",
           "minimum": 1,
           "description": "1-based video slot position."
+        },
+        "publish_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Exact future posting time with a timezone. Only available on opted-in direct posting accounts."
         },
         "idempotency_key": {
           "type": "string",
