@@ -2750,7 +2750,7 @@ export const TOOLS: McpToolDefinition[] = [
     "annotations": {
       "title": "Edit a video slot or reschedule it",
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": false,
       "openWorldHint": true
     }
@@ -4788,7 +4788,7 @@ export const TOOLS: McpToolDefinition[] = [
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": true,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
@@ -7816,7 +7816,7 @@ export const TOOLS: McpToolDefinition[] = [
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
