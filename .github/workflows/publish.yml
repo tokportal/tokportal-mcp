@@ -1,0 +1,68 @@
+name: Publish verified MCP archive
+run-name: Release from package run ${{ inputs.package_run }}
+on:
+  workflow_dispatch:
+    inputs:
+      package_run:
+        description: Successful package.yml run on the current main commit
+        type: string
+        required: true
+      sha512:
+        description: Hex SHA-512 of the tarball verified against the hosted MCP
+        type: string
+        required: true
+
+permissions: {}
+concurrency:
+  group: publish-tokportal-mcp
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'tokportal/tokportal-mcp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: npm-tokportal-mcp
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.13.0'
+          package-manager-cache: false
+      - name: Check build, CI, digest and package identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_RUN: ${{ inputs.package_run }}
+          SHA512: ${{ inputs.sha512 }}
+        run: |
+          set -euo pipefail
+          [[ "$PACKAGE_RUN" =~ ^[0-9]+$ && "$SHA512" =~ ^[0-9a-f]{128}$ ]] || exit 1
+          repo="repos/$GITHUB_REPOSITORY"
+          gh api "$repo/actions/runs/$PACKAGE_RUN" | jq -e --arg sha "$GITHUB_SHA" '
+            .head_sha == $sha and .head_branch == "main" and
+            .head_repository.full_name == "tokportal/tokportal-mcp" and
+            .path == ".github/workflows/package.yml" and .conclusion == "success" and
+            (.event == "push" or .event == "workflow_dispatch")'
+          gh api "$repo/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push" |
+            jq -e '.workflow_runs[0].conclusion == "success"'
+          gh run download "$PACKAGE_RUN" --repo "$GITHUB_REPOSITORY" -n signed-npm-archive -D archive
+          files=(archive/*.tgz)
+          [[ ${#files[@]} == 1 && -f "${files[0]}" ]] || exit 1
+          mv -- "${files[0]}" release.tgz
+          echo "$SHA512  release.tgz" | sha512sum -c -
+          tar -xOzf release.tgz package/package.json > manifest.json
+          version=$(jq -er 'select(.name == "tokportal-mcp" and .mcpName == "com.tokportal/mcp") | .version' manifest.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          gh api "$repo/contents/package.json?ref=$GITHUB_SHA" --jq .content | base64 -d > expected.json
+          jq -S . expected.json > expected.sorted
+          jq -S . manifest.json > manifest.sorted
+          diff expected.sorted manifest.sorted
+          curl -fsS https://registry.npmjs.org/tokportal-mcp | jq -e --arg v "$version" '
+            (.versions | has($v) | not) and
+            ((.["dist-tags"].latest | split(".") | map(tonumber)) < ($v | split(".") | map(tonumber)))'
+          test "$(gh api "$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: Publish the checked tarball via npm trusted publishing
+        run: npm publish ./release.tgz --access public --ignore-scripts --provenance --registry=https://registry.npmjs.org/
