@@ -502,7 +502,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_get_account_auto_reply",
     "operationId": "getAccountAutoReply",
-    "description": "Read comment auto-reply rules. Read every keyword auto-reply rule of one Instagram or TikTok account, oldest first, with the account's reply state: public reply budget (one reply per minute, 50 per rolling hour, shared with manual replies), spam pause, and on Instagram the automatic DM budget (30 per hour, 300 per 24 hours) and DM pause. Read before editing: each rule carries its own version. post_reference is freshly signed for rules bound to one post. Costs 0 credits. This tool works on an account TokPortal already manages (id from tokportal_list_accounts). To order a NEW account, posting or warming, use tokportal_create_bundle.",
+    "description": "Read comment auto-reply rules. Read every keyword auto-reply rule of one Instagram, TikTok or YouTube account, oldest first, with the account's reply state: public reply budget (one reply per minute, 50 per rolling hour, shared with manual replies), spam pause, and on Instagram the automatic DM budget (30 per hour, 300 per 24 hours) and DM pause. Read before editing: each rule carries its own version. post_reference is freshly signed for rules bound to one post. Costs 0 credits. This tool works on an account TokPortal already manages (id from tokportal_list_accounts). To order a NEW account, posting or warming, use tokportal_create_bundle.",
     "method": "GET",
     "path": "/accounts/{id}/inbox/auto-reply",
     "requestContentType": null,
@@ -532,7 +532,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_create_account_auto_reply_rule",
     "operationId": "createAccountAutoReplyRule",
-    "description": "Create a comment auto-reply rule. Create a keyword rule that answers new original comments on this account: a public reply (Instagram, TikTok) and/or an Instagram private reply (DM). Costs 0 credits; included with Coverage. response_mode=static sends one of up to five fixed texts at random; {{username}} becomes the commenter's handle. response_mode=webhook sends the signed inbox.comment.auto_reply.requested event with the comment text, then waits one hour for your own text (for example from an LLM) on the respond endpoint. Only comments created after the rule is enabled are eligible. One reply per comment and per action, one auto-reply per commenter and per post, no replies to replies or to the account's own comments, none on a comment that moderation hides. Rules bound to one post (post_reference) are checked before account-wide rules; the first match wins. Public replies follow the account's reply policy (one per minute, 50 per rolling hour); extra replies wait in a queue and expire 24 hours after the comment. Instagram DMs: 30 per hour and 300 per 24 hours per account, never queued: a DM over that budget is skipped (dm_limit_reached), and one that cannot go out within an hour of its comment expires (dm_too_late); five refusals in a row pause automatic DMs for 24 hours. TikTok replies: 150 characters. Avoid identical, very frequent replies: platforms can treat them as spam. Dry-run validates without saving. This tool works on an account TokPortal already manages (id from tokportal_list_accounts). To order a NEW account, posting or warming, use tokportal_create_bundle.",
+    "description": "Create a comment auto-reply rule. Create a keyword rule that answers new original comments on this account: a public reply (Instagram, TikTok, YouTube) and/or an Instagram private reply (DM). On YouTube, new comments are read about every ten minutes on the channel's ten newest videos that have comments and on the videos a rule names, so a reply can take about 20 minutes. Costs 0 credits; included with Coverage. response_mode=static sends one of up to five fixed texts at random; {{username}} becomes the commenter's handle. response_mode=webhook sends the signed inbox.comment.auto_reply.requested event with the comment text, then waits one hour for your own text (for example from an LLM) on the respond endpoint. Only comments created after the rule is enabled are eligible. One reply per comment and per action, one auto-reply per commenter and per post, no replies to replies or to the account's own comments, none on a comment that moderation hides. Rules bound to one post (post_reference) are checked before account-wide rules; the first match wins. Public replies follow the account's reply policy (one per minute, 50 per rolling hour); extra replies wait in a queue and expire 24 hours after the comment. Instagram DMs: 30 per hour and 300 per 24 hours per account, never queued: a DM over that budget is skipped (dm_limit_reached), and one that cannot go out within an hour of its comment expires (dm_too_late); five refusals in a row pause automatic DMs for 24 hours. TikTok replies: 150 characters. Avoid identical, very frequent replies: platforms can treat them as spam. Dry-run validates without saving. This tool works on an account TokPortal already manages (id from tokportal_list_accounts). To order a NEW account, posting or warming, use tokportal_create_bundle.",
     "method": "POST",
     "path": "/accounts/{id}/inbox/auto-reply",
     "requestContentType": "application/json",
@@ -2170,8 +2170,8 @@ export const TOOLS: McpToolDefinition[] = [
             },
             "biography": {
               "type": "string",
-              "maxLength": 120,
-              "description": "Profile biography. The enforced limit is platform-dependent: 120 characters on Instagram, 80 on every other platform."
+              "maxLength": 160,
+              "description": "Profile biography. The enforced limit is platform-dependent: 160 characters on TikTok, 120 on Instagram, 80 on every other platform."
             },
             "profile_picture_url": {
               "type": "string",
@@ -2624,6 +2624,11 @@ export const TOOLS: McpToolDefinition[] = [
               "format": "uri",
               "description": "YouTube bundles only. Elsewhere it is accepted but not stored, and comes back in the response's ignored_fields."
             },
+            "youtube_first_comment": {
+              "type": "string",
+              "maxLength": 10000,
+              "description": "YouTube bundles only. A comment the channel posts under its own video right after publication (free). It cannot be pinned, and YouTube refuses it on private videos. Omit it to post none. Elsewhere it is accepted but not stored, and comes back in the response's ignored_fields."
+            },
             "auto_publish": {
               "type": "boolean",
               "default": false,
@@ -2946,6 +2951,11 @@ export const TOOLS: McpToolDefinition[] = [
                     "type": "string",
                     "format": "uri",
                     "description": "YouTube bundles only. Elsewhere it is accepted but not stored, and comes back in the response's ignored_fields."
+                  },
+                  "youtube_first_comment": {
+                    "type": "string",
+                    "maxLength": 10000,
+                    "description": "YouTube bundles only. A comment the channel posts under its own video right after publication (free). It cannot be pinned, and YouTube refuses it on private videos. Omit it to post none. Elsewhere it is accepted but not stored, and comes back in the response's ignored_fields."
                   },
                   "position": {
                     "type": "integer",
@@ -3687,7 +3697,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_get_account_inbox",
     "operationId": "getAccountInbox",
-    "description": "Read account messages or comments. Read-only inbox for one owned account with active API connection and eligible TokPortal Coverage. Posts/comments work for eligible Instagram and TikTok connections; conversations/messages require an eligible Instagram professional account (Creator or Business), granted messaging permissions and no current messaging restriction. First list posts or conversations, then pass the returned opaque reference for comments or messages. To read comment replies, keep the post reference and pass the comment's reference as reply_reference. References and pagination cursors expire after one hour and are bound to the account, connection and resource. Refresh the parent list on inbox_reference_expired_or_invalid. Messages are newest first; reading never marks them as read. Each comment or reply includes like_count (integer or null): zero is an observed count; null means unavailable. Comments may be cached upstream for 10 minutes. Replayed Instagram DM history is limited to the latest 500 conversations and 500 messages per conversation. This endpoint does not send, reply, moderate, create automations or charge credits. The separate /comments routes are paid human commenting tasks. Subscribe to inbox.comment.received and inbox.message.received for metadata notifications, then fetch this scoped endpoint. Public replies use POST /accounts/{id}/inbox/replies with reply_action_reference; this GET remains read-only. Instagram DM writes and private replies use the separate messages/private-replies endpoints; messaging metadata reports the current reply window. This tool works on an account TokPortal already manages (id from tokportal_list_accounts). To order a NEW account, posting or warming, use tokportal_create_bundle.",
+    "description": "Read account messages or comments. Read-only inbox for one owned account with active API connection and eligible TokPortal Coverage. Posts/comments work for eligible Instagram, TikTok and YouTube connections; conversations/messages require an eligible Instagram professional account (Creator or Business), granted messaging permissions and no current messaging restriction. First list posts or conversations, then pass the returned opaque reference for comments or messages. To read comment replies, keep the post reference and pass the comment's reference as reply_reference. References and pagination cursors expire after one hour and are bound to the account, connection and resource. Refresh the parent list on inbox_reference_expired_or_invalid. Messages are newest first; reading never marks them as read. Each comment or reply includes like_count (integer or null): zero is an observed count; null means unavailable. Comments may be cached upstream for 10 minutes. Replayed Instagram DM history is limited to the latest 500 conversations and 500 messages per conversation. This endpoint does not send, reply, moderate, create automations or charge credits. The separate /comments routes are paid human commenting tasks. Subscribe to inbox.comment.received and inbox.message.received for metadata notifications, then fetch this scoped endpoint. Public replies use POST /accounts/{id}/inbox/replies with reply_action_reference; this GET remains read-only. Instagram DM writes and private replies use the separate messages/private-replies endpoints; messaging metadata reports the current reply window. This tool works on an account TokPortal already manages (id from tokportal_list_accounts). To order a NEW account, posting or warming, use tokportal_create_bundle.",
     "method": "GET",
     "path": "/accounts/{id}/inbox",
     "requestContentType": null,
@@ -4614,8 +4624,8 @@ export const TOOLS: McpToolDefinition[] = [
             },
             "requested_biography": {
               "type": "string",
-              "maxLength": 150,
-              "description": "Requested biography. The enforced limit is platform-dependent: 150 characters on Instagram, 80 on every other platform."
+              "maxLength": 160,
+              "description": "Requested biography. The enforced limit is platform-dependent: 160 characters on TikTok, 150 on Instagram, 80 on every other platform."
             },
             "requested_profile_picture_url": {
               "type": "string",
@@ -7396,7 +7406,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_create_comment_tasks",
     "operationId": "createCommentTasks",
-    "description": "Create comment tasks. Creates one comment task or a partial-success batch of up to 200. Each accepted task costs 1 credit, or 2 credits when it carries an image_url (TikTok only: the manager posts the image with the comment; comment_text may then be empty). The image is downloaded once when the task is created and must be a still JPEG, PNG or WebP of 10 MB at most, each side between 200 and 4096 pixels, ratio between 1:3 and 3:1 (COMMENT_IMAGE_INVALID otherwise). The target is any public TikTok or Instagram video, including a third party's — that is the intended use — while the posting account must be one of your own delivered accounts and its platform must match the target's (COMMENT_PLATFORM_MISMATCH otherwise). Deduplicate locally on (saved_account_id, target URL, comment_text): two different Idempotency-Keys carrying the same comment bill twice. The saved account must be client-owned, manager-assigned, and allowed to execute tasks by TokPortal Coverage, unless it is permanently grandfathered. TokPortal locks and revalidates the account and Coverage before the accepted-task debit and all accepted inserts commit in one transaction. Rejected rows are never charged. Read credits_charged instead of calculating it from the request, and read meta.rejected_count and each row's reason rather than inferring success from the 201. Send an Idempotency-Key and reuse the same key, method, path, and body after an uncertain transport result so the completed response is replayed without a second charge.",
+    "description": "Create comment tasks. Creates one comment task or a partial-success batch of up to 200. Each accepted task costs 1 credit, or 2 credits when it carries an image_url (TikTok only: the manager posts the image with the comment; comment_text may then be empty). The image is downloaded once when the task is created and must be a still JPEG, PNG or WebP of 10 MB at most, each side between 200 and 4096 pixels, ratio between 1:3 and 3:1 (COMMENT_IMAGE_INVALID otherwise). The target is any public TikTok, Instagram or YouTube video, including a third party's — that is the intended use — while the posting account must be one of your own delivered accounts and its platform must match the target's (COMMENT_PLATFORM_MISMATCH otherwise). On YouTube the manager proves the comment with a screenshot: the task goes to manually_confirmed, for you to approve or dispute, never to verified_auto. Deduplicate locally on (saved_account_id, target URL, comment_text): two different Idempotency-Keys carrying the same comment bill twice. The saved account must be client-owned, manager-assigned, and allowed to execute tasks by TokPortal Coverage, unless it is permanently grandfathered. TokPortal locks and revalidates the account and Coverage before the accepted-task debit and all accepted inserts commit in one transaction. Rejected rows are never charged. Read credits_charged instead of calculating it from the request, and read meta.rejected_count and each row's reason rather than inferring success from the 201. Send an Idempotency-Key and reuse the same key, method, path, and body after an uncertain transport result so the completed response is replayed without a second charge.",
     "method": "POST",
     "path": "/comments",
     "requestContentType": "application/json",
