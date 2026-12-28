@@ -1995,7 +1995,7 @@ export const TOOLS: McpToolDefinition[] = [
   {
     "name": "tokportal_add_video_slots",
     "operationId": "addVideoSlots",
-    "description": "Add video slots to a bundle. Buys additional video slots on an existing bundle and debits credits immediately (see `video_upload` in getCreditCosts). There is no cancellation path for this purchase; confirm the exact cost with the user before calling. A slot that stays unused can later be converted back to credits (quoteVideoSlotConversion then convertVideoSlotsToCredits), with the expiry of the credits that paid for it. Allowed bundle statuses: `pending_setup`, `published`, `published_priority`, `accepted`. An `account_only` or `completed` bundle cannot receive more slots; create a `videos_only` bundle for the saved account instead, subject to account eligibility. Configure the new positions with configureBundleVideo, then publish them.",
+    "description": "Add video slots to a bundle. Adds video slots to an existing bundle. Use a dry run to check the price. A paid monthly API posting plan includes these slots at zero credits. Included slots cannot be converted into credits. Otherwise, the usual video_upload price in getCreditCosts is debited immediately. There is no cancellation path for this purchase; confirm the exact cost with the user before calling. A paid slot that stays unused can later be converted back to credits (quoteVideoSlotConversion then convertVideoSlotsToCredits), with the expiry of the credits that paid for it. Allowed bundle statuses: `pending_setup`, `published`, `published_priority`, `accepted`. An `account_only` or `completed` bundle cannot receive more slots; create a `videos_only` bundle for the saved account instead, subject to account eligibility. Configure the new positions with configureBundleVideo, then publish them.",
     "method": "POST",
     "path": "/bundles/{id}/add-video-slots",
     "requestContentType": "application/json",
@@ -2018,7 +2018,7 @@ export const TOOLS: McpToolDefinition[] = [
               "type": "integer",
               "minimum": 1,
               "maximum": 500,
-              "description": "How many slots to buy. Charged immediately at the getCreditCosts rate. There is no cancellation path for this purchase; a slot that stays unused can later be converted back to credits with quoteVideoSlotConversion."
+              "description": "Number of slots to add. Check the operation description for pricing and eligibility."
             }
           },
           "additionalProperties": false,
@@ -2073,7 +2073,7 @@ export const TOOLS: McpToolDefinition[] = [
               "type": "integer",
               "minimum": 1,
               "maximum": 500,
-              "description": "How many slots to buy. Charged immediately at the getCreditCosts rate. There is no cancellation path for this purchase; a slot that stays unused can later be converted back to credits with quoteVideoSlotConversion."
+              "description": "Number of slots to add. Check the operation description for pricing and eligibility."
             }
           },
           "additionalProperties": false,
