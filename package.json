@@ -1,6 +1,6 @@
 {
   "name": "tokportal-mcp",
-  "version": "1.25.8",
+  "version": "1.25.10",
   "description": "Public MCP server for the TokPortal API.",
   "mcpName": "com.tokportal/mcp",
   "homepage": "https://developers.tokportal.com/sdks-cli",
